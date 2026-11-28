@@ -1421,6 +1421,10 @@
   // wie werkzeuge/spielbericht.py KOPFBILDER / KOPFBILD_JUGEND (bei Änderungen dort hier mitziehen)
   var KOPFBILDER = { m1: 'assets/hero-mannschaft-1600.webp', m2: 'assets/zweite-titel.webp' };
   var KOPFBILD_JUGEND = 'assets/nachwuchs-instagram.webp';
+  // Symbole wie spielbericht.py POKAL / BALL
+  var POKAL = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0V4Zm0 2H4a3 3 0 0 0 3 4m10-4h3a3 3 0 0 1-3 4M12 13v4m-4 3h8m-6-3h4"/></svg>';
+  var BALL = '<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="none" stroke="currentColor" stroke-width="1.4"/>' +
+    '<path d="m8 4.5 3 2.2-1.2 3.6H6.2L5 6.7z" fill="currentColor"/></svg>';
   var WOCHENTAG = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
   var MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 
@@ -1497,10 +1501,10 @@
       var zeit = eh(datumTag(sp.spieldatum || d.datum)) + (sp.anstoss ? ' | ' + eh(sp.anstoss) + ' Uhr' : '');
       var hatEnde = sp.end_sch !== '' && sp.end_geg !== '';
       var tore = (sp.tore_sch || '').split('\n').filter(function (x) { return x.trim(); })
-        .map(function (x) { return '<li><span>' + eh(x.trim()) + '</span></li>'; }).join('');
+        .map(function (x) { return '<li>' + BALL + '<span>' + eh(x.trim()) + '</span></li>'; }).join('');
       var weg = ' onerror="this.style.visibility=\'hidden\'"';
       var tafel = '<section class="sb-tafel" aria-label="Ergebnis"><div class="sb-tafel-innen">' +
-        '<div class="sb-meta"><span class="sb-meta-icon"></span><p><b>' + oben + '</b>' + zweite + (zweite ? '<br>' : '') + zeit + '</p></div>' +
+        '<div class="sb-meta"><span class="sb-meta-icon">' + POKAL + '</span><p><b>' + oben + '</b>' + zweite + (zweite ? '<br>' : '') + zeit + '</p></div>' +
         '<div class="sb-paar"><span class="sb-team stitel">' + eh(paar[0].name) + '</span><img class="sb-wappen" src="' + eh(paar[0].wappen) + '" alt=""' + weg + '>' +
         '<div class="sb-stand"><strong>' + (hatEnde ? stand(sp.end_sch, sp.end_geg) : '– : –') + '</strong>' +
         (sp.hz_sch !== '' && sp.hz_geg !== '' ? '<span>Halbzeit ' + stand(sp.hz_sch, sp.hz_geg) + '</span>' : '') + '</div>' +
@@ -1528,6 +1532,18 @@
       var vorspann = tz && !/\[[^\]]{1,80}\]/.test(tz) && textStart.indexOf(tz.replace(/[ …]+$/, '').slice(0, 80)) !== 0
         ? '<p class="sb-vorspann">' + eh(tz) + '</p>' : '';
       var kicker = (form.sp_kurztitel && form.sp_kurztitel.value.trim()) ? '<span class="sb-kicker">' + eh(form.sp_kurztitel.value.trim()) + '</span>' : '';
+      // Reiter wie auf der Internetseite (spielbericht.baue): nur die, zu denen es Inhalt gibt
+      var ticker = /^https?:\/\//.test(sp.ticker_link || '');
+      var vbWahl = vorberichtWahl.dataset.wert || '';
+      var mitVb = (team === 'm1' || team === 'm2') && vbWahl !== '-' && (vbWahl ? beitraege.some(function (b) { return b.slug === vbWahl; }) : !!autoVorbericht());
+      var reiterKnoepfe = [
+        ['Spielinfo', !!sp.gegner], ['Spielbericht', true], ['Galerie', alle.length > 2], ['Liveticker', !!sp.gegner || ticker],
+        ['Stimmen', !!(sp.stimmen || '').trim()], ['Statistiken', !!sp.gegner && hatEnde],
+        ['Aufstellung', !!sp.gegner && !!((sp.aufstellung_sch || '').trim() || (sp.aufstellung_geg || '').trim())],
+        ['Tabelle', /fupa\.net\/match\//.test(sp.ticker_link || '')], ['Vorbericht', mitVb]
+      ].filter(function (x) { return x[1]; }).map(function (x) {
+        return '<button type="button" role="tab" aria-selected="' + (x[0] === 'Spielbericht') + '">' + x[0] + '</button>';
+      }).join('');
       // Kopf wie auf der Internetseite: festes Bild der Mannschaft, Sponsorenleiste, SCHeimat (spielbericht.kopfbild/sponsoren_html)
       var kopf = KOPFBILDER[team] || KOPFBILD_JUGEND;
       var leiste = 'assets/sponsorenleiste/' + (team === 'm1' || team === 'm2' ? team : 'jugend') + '.webp';
@@ -1535,7 +1551,7 @@
         '<span class="sb-ecke" aria-hidden="true"></span><img class="sb-marke" src="assets/sponsorenleiste/schheimat.webp" alt="">';
       var main = '<main class="sb"><header class="sb-held sb-held-ganz sb-held-voll mit-sponsoren"><img class="sb-held-bild" src="' + kopf + '" alt="">' +
         logos + '<h1 class="stitel">Spielbericht</h1></header>' + tafel +
-        '<div class="sb-reiter-band"><div class="sb-reiter" role="tablist"><button type="button" role="tab" aria-selected="true">Spielbericht</button></div></div>' +
+        '<div class="sb-reiter-band"><div class="sb-reiter" role="tablist">' + reiterKnoepfe + '</div></div>' +
         '<section class="sb-bereich"><article class="sb-artikel">' + kicker + '<h2 class="stitel">' + eh(d.titel) + '</h2><p class="sb-autor">' +
         eh(datumLang(d.datum)) + (sp.autor ? ' · ' + eh(sp.autor) : '') + '</p>' + oben + vorspann + artikel + '</article></section></main>';
       return seiteMit(vorlage, '../', main);
@@ -1560,7 +1576,7 @@
       teaser: form.teaser.value.trim(), text: textfeld.innerHTML, bild: titelbild, galerie: galerie.slice() };
     var istSb = d.rubrik === 'Spielbericht' && !!form.sp_gegner.value.trim();
     $('[data-vorschauhinweis]').textContent = vorschauAnsicht === 'karte' ? 'So erscheint der Beitrag in der Liste unter News und auf der Startseite.' :
-      istSb ? 'Spielbericht: Kopf, Ergebnistafel und Text. Die übrigen Reiter (Aufstellung, Statistik …) gibt es erst auf der fertigen Seite.' :
+      istSb ? 'Spielbericht wie auf der fertigen Seite. Die Reiter (Aufstellung, Statistik …) lassen sich erst dort öffnen.' :
       d.rubrik === 'Spielbericht' ? 'Für die Ergebnistafel bei den Spieldaten den Gegner eintragen.' : '';
     $('[data-vorschaubuehne]').className = 'vorschau-buehne ' + vorschauAnsicht;
     var p = vorschauAnsicht === 'karte' ? vorschauKarte(d) : istSb ? vorschauSpielbericht(d) : vorschauBeitrag(d);
