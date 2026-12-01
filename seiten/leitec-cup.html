@@ -1,0 +1,159 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Leitec® Cup 2027 · Turnierplan · 1. SC 1911 Heiligenstadt</title><link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><meta name="theme-color" content="#1b2d4f"><meta name="description" content="Turnierplan zum Leitec® Cup 2027 in der Lorenz-Kellner-Sporthalle: Gruppen, Spielzeiten, Tabellen, Finalrunde und Endplatzierung."><meta property="og:type" content="website"><meta property="og:site_name" content="1. SC 1911 Heiligenstadt"><meta property="og:locale" content="de_DE"><meta property="og:title" content="Leitec® Cup 2027 · Turnierplan"><meta property="og:description" content="Turnierplan zum Leitec® Cup 2027 in der Lorenz-Kellner-Sporthalle: Gruppen, Spielzeiten, Tabellen, Finalrunde und Endplatzierung."><meta property="og:url" content="https://tecko1985.github.io/sch-website/seiten/leitec-cup.html"><meta property="og:image" content="https://tecko1985.github.io/sch-website/assets/seiten/5d40b055f41329.webp"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="../sch-startseite/assets/report.css?v=2026111602"><link rel="stylesheet" href="../updates.css"><link rel="stylesheet" href="../offline.css?v=7"><link rel="stylesheet" href="../seiten.css?v=2026120101"></head><body><nav class="sch-reportnav sp-nav" aria-label="Hauptmenü" onkeydown="if(event.key=='Escape')if(this.classList.contains('offen')){var b=this.querySelector('.sp-menueknopf');b.click();b.focus()}"><a class="sp-marke" href="../index.html"><img src="../sch-startseite/assets/logo.png" alt="SCH"><span>1. SC 1911 HEILIGENSTADT</span></a><button class="sp-menueknopf" type="button" aria-expanded="false" aria-controls="sp-menue" aria-label="Menü öffnen" onclick="var o=this.parentNode.classList.toggle('offen');this.setAttribute('aria-expanded',o);this.setAttribute('aria-label',o?'Menü schließen':'Menü öffnen')"><svg aria-hidden="true" viewBox="0 0 24 24"><path class="sp-zu" d="M3 6h18M3 12h18M3 18h18"/><path class="sp-auf" d="M5 5l14 14M19 5 5 19"/></svg><span>Menü</span></button><div class="sp-links" id="sp-menue"><a href="news.html">News</a><a href="termine.html">Termine</a><a href="abteilungen.html">Abteilungen</a><a href="fussball.html">Fußball</a><a href="nachwuchs.html">Nachwuchs</a><a href="verein.html">Verein</a><a href="sponsoren.html">Partner</a><i class="sp-trenner" aria-hidden="true"></i><a class="sp-tool" href="fanshop.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 3-5 3 3 5 2-1v11h8V10l2 1 3-5-5-3M8 3a4 4 0 0 0 8 0"/></svg><span>Shop</span></a><a class="sp-tool" href="https://staige.tv/team/6272785350393856" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 4h20v14H2zM8 22h8m-4-4v4m-3-12 7 4-7 4z"/></svg><span>TV</span></a><a class="sp-tool" href="#kontakt"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 5l9 8 9-8"/></svg><span>Kontakt</span></a></div></nav><main class="sch-report sp-seite"><div class="sch-reporthero sp-held"><img src="../assets/seiten/5d40b055f41329.webp" alt=""><div><span>Hallenturnier</span><h1>Leitec® Cup 2027</h1></div></div><article class="sp-inhalt">
+<p>Der Turnierplan zum Leitec® Cup in der Lorenz-Kellner-Sporthalle: acht Mannschaften, zwei Gruppen, danach Halbfinale, Platzierungsspiele und Finale. Tabellen und Finalpaarungen werden mit jedem eingetragenen Ergebnis automatisch aktualisiert.</p>
+<div class="tp-eckdaten" data-tp-eckdaten></div>
+<div data-tp-plan><noscript><p>Für den Turnierplan bitte JavaScript einschalten.</p></noscript></div>
+</article>
+<!-- Turnierdaten: Mannschaften, Ergebnisse (Spielnummer: "Tore:Tore", in der Finalrunde bei Gleichstand z. B. "2:2 (4:3 n.E.)") -->
+<script type="application/json" id="tp-daten">
+{
+  "datum": "",
+  "beginn": "17:00",
+  "ort": "Lorenz-Kellner-Sporthalle, Heilbad Heiligenstadt",
+  "spielzeit_gruppe": 10,
+  "spielzeit_final": 10,
+  "wechsel": 2,
+  "pause_vor_finalrunde": 0,
+  "gruppen": {
+    "A": ["Team A1", "Team A2", "Team A3", "Team A4"],
+    "B": ["Team B1", "Team B2", "Team B3", "Team B4"]
+  },
+  "ergebnisse": {}
+}
+</script>
+<script>
+(function () {
+  var D = JSON.parse(document.getElementById('tp-daten').textContent);
+  var TAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+  var MON = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+  function eh(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+  function uhr(min) { var h = Math.floor(min / 60) % 24, m = min % 60; return (h < 10 ? '0' : '') + h + ':' + (m < 10 ? '0' : '') + m; }
+  // Ergebnis lesen: "2:1" oder "2:2 (4:3 n.E.)" -> {h, g, eh, eg}
+  function erg(nr) {
+    var s = (D.ergebnisse || {})[nr];
+    var m = s && String(s).match(/^\s*(\d+)\s*:\s*(\d+)(?:\s*\(\s*(\d+)\s*:\s*(\d+)[^)]*\))?/);
+    return m ? { h: +m[1], g: +m[2], eh: m[3] != null ? +m[3] : null, eg: m[4] != null ? +m[4] : null, text: String(s).trim() } : null;
+  }
+  // Spielplan: Gruppenspiele im Wechsel A/B (je Gruppe jeder gegen jeden), dann Finalrunde wie bei meinturnierplan.de
+  var PAAR = [[1, 3], [0, 2], [1, 0], [2, 3], [3, 0], [2, 1]];
+  var spiele = [];
+  [[0, 1], [2, 3], [4, 5]].forEach(function (block) {
+    ['A', 'B'].forEach(function (g) {
+      block.forEach(function (i) { spiele.push({ gruppe: g, h: { team: D.gruppen[g][PAAR[i][0]] }, g: { team: D.gruppen[g][PAAR[i][1]] } }); });
+    });
+  });
+  var FINAL = [
+    ['Halbfinale Platz 5–8', { platz: 3, gr: 'A' }, { platz: 4, gr: 'B' }, 'hf3'],
+    ['Halbfinale Platz 5–8', { platz: 4, gr: 'A' }, { platz: 3, gr: 'B' }, 'hf4'],
+    ['1. Halbfinale', { platz: 1, gr: 'A' }, { platz: 2, gr: 'B' }, 'hf1'],
+    ['2. Halbfinale', { platz: 2, gr: 'A' }, { platz: 1, gr: 'B' }, 'hf2'],
+    ['Spiel um Platz 7', { verl: 'hf3' }, { verl: 'hf4' }, 'p7'],
+    ['Spiel um Platz 5', { sieg: 'hf3' }, { sieg: 'hf4' }, 'p5'],
+    ['Spiel um Platz 3', { verl: 'hf1' }, { verl: 'hf2' }, 'p3'],
+    ['Finale', { sieg: 'hf1' }, { sieg: 'hf2' }, 'f']
+  ];
+  var t = D.beginn.split(':'), zeit = +t[0] * 60 + +t[1];
+  spiele.forEach(function (s, i) { s.nr = i + 1; s.zeit = zeit; zeit += D.spielzeit_gruppe + D.wechsel; });
+  zeit += D.pause_vor_finalrunde || 0;
+  var fs = FINAL.map(function (f, i) {
+    var s = { nr: spiele.length + i + 1, name: f[0], h: f[1], g: f[2], id: f[3], zeit: zeit, final: true };
+    zeit += D.spielzeit_final + D.wechsel; return s;
+  });
+  var ende = zeit - D.wechsel;
+
+  // Gruppentabellen: Punkte, Tordifferenz, Tore, direkter Vergleich
+  function tabelle(g) {
+    var z = {}, gs = spiele.filter(function (s) { return s.gruppe === g; });
+    D.gruppen[g].forEach(function (n) { z[n] = { team: n, sp: 0, s: 0, u: 0, n: 0, t: 0, gt: 0, pkt: 0 }; });
+    gs.forEach(function (s) {
+      var e = erg(s.nr); if (!e) return;
+      var a = z[s.h.team], b = z[s.g.team];
+      a.sp++; b.sp++; a.t += e.h; a.gt += e.g; b.t += e.g; b.gt += e.h;
+      if (e.h > e.g) { a.s++; b.n++; a.pkt += 3; } else if (e.h < e.g) { b.s++; a.n++; b.pkt += 3; } else { a.u++; b.u++; a.pkt++; b.pkt++; }
+    });
+    function direkt(x, y) {
+      var p = 0;
+      gs.forEach(function (s) {
+        var e = erg(s.nr); if (!e) return;
+        if (s.h.team === x.team && s.g.team === y.team) p = e.h - e.g;
+        if (s.h.team === y.team && s.g.team === x.team) p = e.g - e.h;
+      });
+      return p;
+    }
+    var liste = D.gruppen[g].map(function (n) { return z[n]; });
+    liste.sort(function (x, y) {
+      return (y.pkt - x.pkt) || ((y.t - y.gt) - (x.t - x.gt)) || (y.t - x.t) || -direkt(x, y) || 0;
+    });
+    var fertig = gs.every(function (s) { return erg(s.nr); });
+    return { liste: liste, fertig: fertig, gestartet: gs.some(function (s) { return erg(s.nr); }) };
+  }
+  var tab = { A: tabelle('A'), B: tabelle('B') };
+
+  // Finalrunde auflösen
+  var ausgang = {};
+  function seite(q) {
+    if (q.platz) {
+      var tb = tab[q.gr];
+      return { team: tb.fertig ? tb.liste[q.platz - 1].team : null, platzhalter: q.platz + '. Gruppe ' + q.gr };
+    }
+    var id = q.sieg || q.verl, r = ausgang[id], f = FINAL.filter(function (x) { return x[3] === id; })[0][0];
+    return { team: r ? (q.sieg ? r.sieger : r.verlierer) : null, platzhalter: (q.sieg ? 'Sieger ' : 'Verlierer ') + f };
+  }
+  fs.forEach(function (s) {
+    s.H = seite(s.h); s.G = seite(s.g);
+    var e = erg(s.nr);
+    if (e && s.H.team && s.G.team) {
+      var hs = e.h > e.g || (e.h === e.g && e.eh != null && e.eh > e.eg);
+      var gsg = e.g > e.h || (e.h === e.g && e.eg != null && e.eg > e.eh);
+      if (hs || gsg) ausgang[s.id] = { sieger: hs ? s.H.team : s.G.team, verlierer: hs ? s.G.team : s.H.team };
+    }
+  });
+
+  // Ausgabe
+  function ergebnisHtml(nr) {
+    var e = erg(nr);
+    if (!e) return '<span class="tp-erg leer">–:–</span>';
+    var zusatz = e.eh != null ? '<small>' + e.eh + ':' + e.eg + ' n.E.</small>' : '';
+    return '<span class="tp-erg">' + e.h + ':' + e.g + zusatz + '</span>';
+  }
+  function name(x) { return x.team ? eh(x.team) : '<span class="tp-platzhalter">' + eh(x.platzhalter) + '</span>'; }
+  function zeile(s, oben) {
+    var e = erg(s.nr), H = s.final ? s.H : s.h, G = s.final ? s.G : s.g, sieg = '';
+    if (e) sieg = (e.h > e.g || (e.h === e.g && e.eh > e.eg)) ? 'h' : ((e.g > e.h || (e.h === e.g && e.eg > e.eh)) ? 'g' : '');
+    return '<li class="tp-spiel' + (s.id === 'f' ? ' tp-finale' : '') + '"><span class="tp-zeit">' + uhr(s.zeit) + '</span>' +
+      '<span class="tp-art"><b>' + eh(oben) + '</b><small>Spiel ' + s.nr + '</small></span>' +
+      '<span class="tp-paar"><span class="' + (sieg === 'h' ? 'tp-sieger' : '') + '">' + name(H) + '</span>' + ergebnisHtml(s.nr) +
+      '<span class="' + (sieg === 'g' ? 'tp-sieger' : '') + '">' + name(G) + '</span></span></li>';
+  }
+  function tabHtml(g) {
+    var tb = tab[g];
+    return '<div class="tp-gruppe"><h3>Gruppe ' + g + '</h3><div class="tp-tabelle"><table><thead><tr><th>Pl.</th><th class="tp-team">Mannschaft</th>' +
+      '<th>Sp</th><th>S</th><th>U</th><th>N</th><th>Tore</th><th>Diff.</th><th>Pkt.</th></tr></thead><tbody>' +
+      tb.liste.map(function (r, i) {
+        var d = r.t - r.gt;
+        return '<tr' + (tb.gestartet && i < 2 ? ' class="tp-weiter"' : '') + '><td>' + (i + 1) + '.</td><td class="tp-team">' + eh(r.team) + '</td><td>' + r.sp + '</td><td>' + r.s +
+          '</td><td>' + r.u + '</td><td>' + r.n + '</td><td>' + r.t + ':' + r.gt + '</td><td>' + (d > 0 ? '+' : '') + d + '</td><td><b>' + r.pkt + '</b></td></tr>';
+      }).join('') + '</tbody></table></div></div>';
+  }
+  var platz = [['f', 'sieger', 1], ['f', 'verlierer', 2], ['p3', 'sieger', 3], ['p3', 'verlierer', 4],
+    ['p5', 'sieger', 5], ['p5', 'verlierer', 6], ['p7', 'sieger', 7], ['p7', 'verlierer', 8]];
+  var datumText = '';
+  if (D.datum) { var d = new Date(D.datum + 'T12:00:00'); datumText = TAGE[d.getDay()] + ', ' + d.getDate() + '. ' + MON[d.getMonth()] + ' ' + d.getFullYear(); }
+  document.querySelector('[data-tp-eckdaten]').innerHTML =
+    '<dl><div><dt>Datum</dt><dd>' + (datumText || 'folgt') + '</dd></div><div><dt>Spielzeit</dt><dd>' + uhr(spiele[0].zeit) + ' – ' + uhr(ende) + ' Uhr</dd></div>' +
+    '<div><dt>Spieldauer</dt><dd>' + (D.spielzeit_gruppe === D.spielzeit_final ? D.spielzeit_gruppe + ' Minuten' : 'Vorrunde ' + D.spielzeit_gruppe + ', Finalrunde ' + D.spielzeit_final + ' Minuten') + '</dd></div>' +
+    '<div><dt>Ort</dt><dd>' + eh(D.ort) + '</dd></div></dl>';
+  document.querySelector('[data-tp-plan]').innerHTML =
+    '<h2>Gruppen</h2><div class="tp-gruppen">' + ['A', 'B'].map(function (g) {
+      return '<div class="tp-gruppe-karte"><h3>Gruppe ' + g + '</h3><ol>' + D.gruppen[g].map(function (n) { return '<li>' + eh(n) + '</li>'; }).join('') + '</ol></div>';
+    }).join('') + '</div>' +
+    '<h2>Vorrunde</h2><ul class="tp-liste">' + spiele.map(function (s) { return zeile(s, 'Gruppe ' + s.gruppe); }).join('') + '</ul>' +
+    '<h2>Tabellen</h2><p class="tp-hinweis">Wertung: Punkte, Tordifferenz, erzielte Tore, direkter Vergleich. Die beiden Ersten jeder Gruppe erreichen das Halbfinale.</p>' +
+    '<div class="tp-gruppen">' + tabHtml('A') + tabHtml('B') + '</div>' +
+    '<h2>Finalrunde</h2><ul class="tp-liste">' + fs.map(function (s) { return zeile(s, s.name); }).join('') + '</ul>' +
+    '<h2>Endplatzierung</h2><ol class="tp-endstand">' + platz.map(function (p) {
+      var r = ausgang[p[0]];
+      return '<li><span>' + p[2] + '.</span>' + (r ? eh(r[p[1]]) : '<span class="tp-platzhalter">steht noch aus</span>') + '</li>';
+    }).join('') + '</ol>';
+})();
+</script>
+</main><footer class="sch-footer" id="kontakt"><div class="sch-footergrid"><div><h3>Kontakt</h3><p><strong>1. SC 1911 Heiligenstadt</strong></p><p>Leineberg 2<br>37308 Heilbad Heiligenstadt<br>Tel.: <a href="tel:+493606612202">03606 612202</a></p><p>Mail: <a href="mailto:info@sc1911-heiligenstadt.de">info@sc1911-heiligenstadt.de</a></p><p>Bürozeiten:</p><p>Di. &amp; Do.: 17.00 Uhr – 19.00 Uhr<br>sowie nach telefonischer Vereinbarung</p></div><div><table aria-label="Vereinsvorstand"><tbody><tr><td>Präsident:</td><td>Thadäus König</td></tr><tr><td>Vizepräsidenten:</td><td>Manuel Lubojanski<br>Christoph Rodenstock</td></tr><tr><td>Schatzmeister:</td><td>Sebastian Möhlhenrich</td></tr><tr><td>Kommunikation &amp; Medien:</td><td>Michael Apel</td></tr><tr><td>Geschäftsstellenleiter:</td><td>Uwe Meinold</td></tr></tbody></table></div><div><p>SC HEILIGENSTADT AUF SOCIAL MEDIA</p><div class="sch-footericons"><a href="https://www.facebook.com/1-SC-1911-Heiligenstadt-News-443349765710542/" aria-label="Facebook"><img src="../assets/offline/69cf8b9adfce3995e6.png" alt="Facebook"></a><a href="https://www.instagram.com/sc1911heiligenstadt/" aria-label="Instagram"><img src="../assets/offline/ba6b0935eb9a3b7a1c.png" alt="Instagram"></a><a class="sch-wa-placeholder" href="https://whatsapp.com/channel/0029Va8r82gKAwEqJpr6pf1o" rel="noopener" aria-label="WhatsApp-Kanal des 1. SC 1911 Heiligenstadt"><img src="../assets/whatsapp.svg?v=2" alt="WhatsApp"></a></div></div></div><div class="sch-socket"><span>© 2026 1. SC 1911 Heiligenstadt e. V.</span><span><a href="impressum.html">Impressum</a> · <a href="../seiten/datenschutz.html">Datenschutz</a></span></div></footer></body></html>
