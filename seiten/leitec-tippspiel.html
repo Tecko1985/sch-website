@@ -15,9 +15,9 @@
 </ul>
 <details class="tt-bedingungen" id="bedingungen"><summary>Teilnahmebedingungen und Datenschutz</summary>
 <p><strong>Veranstalter:</strong> 1. SC 1911 Heiligenstadt e.V., Leineberg 2, 37308 Heilbad Heiligenstadt.</p>
-<p><strong>Teilnahme:</strong> Teilnahme nur ab 18 Jahren, kostenlos und unabhängig von einem Eintrittskarten- oder Warenkauf. Jede Person darf nur einmal teilnehmen. Getippt werden kann jeweils bis zum Anpfiff des Spiels; die Zusatzfrage bis zum ersten Anpfiff des Turniers. Ausgeschlossen sind Spieler der teilnehmenden Mannschaften sowie die Turnierleitung und Personen, die an der Auswertung beteiligt sind.</p>
+<p><strong>Teilnahme:</strong> Teilnahme nur ab 18 Jahren, kostenlos und unabhängig von einem Eintrittskarten- oder Warenkauf. Jede Person darf nur einmal teilnehmen; je Handy ist nur eine Anmeldung möglich. Getippt werden kann jeweils bis zum Anpfiff des Spiels; die Zusatzfrage bis zum ersten Anpfiff des Turniers. Ausgeschlossen sind Spieler der teilnehmenden Mannschaften sowie die Turnierleitung und Personen, die an der Auswertung beteiligt sind.</p>
 <p><strong>Gewinner und Preise:</strong> Die drei Erstplatzierten der Rangliste nach Turnierende gewinnen die oben genannten Preise. Bei Punktgleichheit entscheidet die Zahl der exakten Tipps, danach die geringste Abweichung bei der Zusatzfrage. Die Gewinner werden bei der Siegerehrung in der Halle mit ihrem Spitznamen aufgerufen und weisen sich mit ihrem Handy (Tippspiel-Seite mit persönlichem Teilnahmecode) aus. Wer bei der Siegerehrung nicht anwesend ist, verliert den Anspruch; der Preis geht an den Nächstplatzierten. Eine Barauszahlung ist nicht möglich. Bei Verdacht auf Mehrfachteilnahme oder Manipulation kann der Veranstalter Teilnehmer ausschließen. Der Rechtsweg ist ausgeschlossen.</p>
-<p><strong>Datenschutz:</strong> Gespeichert werden nur der gewählte Spitzname, die Tipps mit Zeitpunkt und ein Zugangscode. Der Spitzname erscheint öffentlich in der Rangliste auf dieser Seite und auf der LED-Wand in der Halle – bitte keinen vollständigen echten Namen verwenden. Auf eurem Handy wird die Teilnahme im Browser gespeichert, damit ihr euch nicht erneut anmelden müsst. Zur Abwehr massenhafter Anmeldungen wird die IP-Adresse nur in unkenntlich gemachter Form (Prüfsumme) für den Tag gezählt. Alle Tippspiel-Daten werden spätestens vier Wochen nach dem Turnier gelöscht. Weitere Informationen in unserer <a href="datenschutz.html">Datenschutzerklärung</a>.</p>
+<p><strong>Datenschutz:</strong> Gespeichert werden nur der gewählte Spitzname, die Tipps mit Zeitpunkt und ein Zugangscode. Der Spitzname erscheint öffentlich in der Rangliste auf dieser Seite und auf der LED-Wand in der Halle – bitte keinen vollständigen echten Namen verwenden. Auf eurem Handy werden die Teilnahme und ein Vermerk „bereits teilgenommen“ im Browser gespeichert (Browser-Speicher und Cookie, höchstens 90 Tage), damit ihr euch nicht erneut anmelden müsst und je Handy nur eine Teilnahme möglich ist. Zur Abwehr massenhafter Anmeldungen wird die IP-Adresse nur in unkenntlich gemachter Form (Prüfsumme) für den Tag gezählt. Alle Tippspiel-Daten werden spätestens vier Wochen nach dem Turnier gelöscht. Weitere Informationen in unserer <a href="datenschutz.html">Datenschutzerklärung</a>.</p>
 </details>
 </article>
 <script>
@@ -28,11 +28,19 @@
   var stand = null, ich = null, meine = null, gebaut = '';
   function eh(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
   function melde(t, ok) { meldung.textContent = t || ''; meldung.className = 'ta-meldung ' + (ok ? 'ok' : 'fehler'); }
+  // Eine Teilnahme pro Handy: Zugang im Browser-Speicher, dazu ein dauerhafter Vermerk (Speicher + Cookie),
+  // der beim Verlust des Zugangs eine zweite Anmeldung auf diesem Gerät verhindert.
+  var VERMERK = 'leitecTipp2027Vermerk';
   function lies() { try { return JSON.parse(localStorage.getItem(SPEICHER) || 'null'); } catch (e) { return null; } }
   function merke(x) { try { if (x) localStorage.setItem(SPEICHER, JSON.stringify(x)); else localStorage.removeItem(SPEICHER); } catch (e) {} }
+  function vermerk(an) {
+    try { if (an) localStorage.setItem(VERMERK, '1'); else localStorage.removeItem(VERMERK); } catch (e) {}
+    document.cookie = VERMERK + '=' + (an ? '1; max-age=7776000' : '; max-age=0') + '; path=/; SameSite=Lax; Secure';
+  }
+  function hatVermerk() { var a = false; try { a = localStorage.getItem(VERMERK) === '1'; } catch (e) {} return a || document.cookie.indexOf(VERMERK + '=1') >= 0; }
   // persönlicher Link (#t=ID.CODE) stellt die Teilnahme auf einem anderen Gerät wieder her
   var h = location.hash.match(/^#t=([0-9a-f]{6})\.([A-Za-z0-9_-]{20,})$/);
-  if (h) { merke({ id: h[1], token: h[2] }); history.replaceState(null, '', location.pathname + location.search); }
+  if (h) { merke({ id: h[1], token: h[2] }); vermerk(true); history.replaceState(null, '', location.pathname + location.search); }
   ich = lies();
   function post(d) {
     return fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d), cache: 'no-store' })
@@ -54,6 +62,7 @@
   function anmeldung() {
     if (gebaut === 'anmeldung') return; gebaut = 'anmeldung';
     if (stand.tipp.locked) { app.innerHTML = '<div class="ta-karte"><h2>Das Tippspiel ist geschlossen.</h2></div>'; return; }
+    if (hatVermerk()) { app.innerHTML = '<div class="ta-karte"><h2>Auf diesem Handy wurde schon teilgenommen.</h2><p>Jede Person darf nur einmal mitspielen. Wenn deine Tipps hier nicht mehr angezeigt werden, öffne deinen persönlichen Link oder wende dich an die Turnierleitung.</p></div>'; return; }
     app.innerHTML = '<form class="ta-karte tt-anmeldung" data-tt-form><h2>Mitmachen</h2>' +
       '<label class="tt-feld">Spitzname (erscheint in der Rangliste)<input name="name" maxlength="24" autocomplete="nickname" required></label>' +
       '<label class="tt-haken"><input type="checkbox" name="ab18" required><span>Ich bin mindestens 18 Jahre alt.</span></label>' +
@@ -62,7 +71,7 @@
     $('[data-tt-form]').onsubmit = function (e) {
       e.preventDefault(); var f = e.target;
       post({ aktion: 'tipp_anmelden', name: f.name.value, ab18: f.ab18.checked, bedingungen: f.bedingungen.checked }).then(function (j) {
-        ich = { id: j.id, token: j.token }; merke(ich); meine = { name: j.name, tips: {}, total: null }; gebaut = ''; melde('Willkommen, ' + j.name + '! Jetzt kannst du tippen.', true); zeige();
+        ich = { id: j.id, token: j.token }; merke(ich); vermerk(true); meine = { name: j.name, tips: {}, total: null }; gebaut = ''; melde('Willkommen, ' + j.name + '! Jetzt kannst du tippen.', true); zeige();
       }).catch(function (e) { melde(e.message); });
     };
   }
@@ -74,7 +83,7 @@
     var platz = ((stand.tipp.board || []).filter(function (r) { return r.name === meine.name; })[0] || {}).rank;
     var kopf = '<div class="ta-karte tt-ich"><h2>' + eh(meine.name) + '</h2><p class="tt-code">Dein Teilnahmecode: <strong>' + eh(ich.id.toUpperCase()) + '</strong> – bei der Siegerehrung vorzeigen.</p>' +
       '<p class="tt-stand"><span><b>' + summe + '</b> Punkte</span>' + (platz ? '<span><b>' + platz + '.</b> Platz</span>' : '') + '</p>' +
-      '<p class="tp-hinweis">Anderes Handy? <a href="#" data-tt-link>Persönlichen Link anzeigen</a> · <a href="#" data-tt-ab>Abmelden</a></p></div>';
+      '<p class="tp-hinweis">Anderes Handy? <a href="#" data-tt-link>Persönlichen Link anzeigen</a></p></div>';
     if (sig === gebaut) { $('.tt-ich').outerHTML = kopf; binde(); return; }
     gebaut = sig;
     var erstes = stand.matches[0], toreOffen = !erstes.started && !erstes.done && !stand.tipp.locked;
@@ -102,10 +111,9 @@
     app.innerHTML = html; binde();
   }
   function binde() {
-    var l = $('[data-tt-link]'), ab = $('[data-tt-ab]'), tore = $('[data-tt-tore]');
+    var l = $('[data-tt-link]'), tore = $('[data-tt-tore]');
     if (l) l.onclick = function (e) { e.preventDefault(); var u = location.origin + location.pathname + '#t=' + ich.id + '.' + ich.token;
       melde('Dein persönlicher Link (nicht weitergeben): ' + u, true); if (navigator.clipboard) navigator.clipboard.writeText(u).catch(function () {}); };
-    if (ab) ab.onclick = function (e) { e.preventDefault(); if (confirm('Auf diesem Handy abmelden? Ohne persönlichen Link kommst du nicht mehr an deine Tipps.')) { merke(null); ich = meine = null; gebaut = ''; zeige(); } };
     if (tore) tore.onchange = function () { mitIch({ aktion: 'tipp_tore', wert: tore.value }).then(function () { meine.total = tore.value === '' ? null : [+tore.value]; melde('Zusatzfrage gespeichert.', true); }).catch(function (e) { melde(e.message); }); };
     [].forEach.call(document.querySelectorAll('[data-tt-spiel]'), function (inp) {
       inp.onchange = function () {
@@ -142,7 +150,7 @@
     return mitIch({ aktion: 'tipp_laden' }).then(function (j) {
       var tips = {}; Object.keys(j.tips || {}).forEach(function (k) { tips[k] = j.tips[k].slice(0, 2); });
       meine = { name: j.name, tips: tips, total: j.total }; zeige();
-    }).catch(function (e) { if (e.status === 403) { merke(null); ich = null; gebaut = ''; melde('Deine Teilnahme wurde nicht gefunden. Bitte neu anmelden.'); zeige(); } });
+    }).catch(function (e) { if (e.status === 403) { merke(null); vermerk(false); ich = null; gebaut = ''; melde('Deine Teilnahme wurde nicht gefunden. Bitte neu anmelden.'); zeige(); } });
   }
   function holeStand() {
     return fetch(API, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (S) {
