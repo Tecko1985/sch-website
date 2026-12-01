@@ -127,7 +127,7 @@
     var b = (stand.tipp && stand.tipp.board) || [];
     if (!b.length) return;
     $('[data-tt-rangliste]').innerHTML = '<p class="tp-hinweis">' + (stand.tipp.players || b.length) + ' Teilnehmer' + (stand.tipp.over ? ' · Endstand' : '') + '</p><ol class="tp-endstand tt-rang">' +
-      b.slice(0, 20).map(function (r) { return '<li' + (meine && r.name === meine.name ? ' class="tt-ichzeile"' : '') + '><span>' + r.rank + '.</span>' + eh(r.name) + '<b class="tt-pkt">' + r.points + ' P.</b></li>'; }).join('') + '</ol>';
+      b.slice(0, 50).map(function (r) { return '<li' + (meine && r.name === meine.name ? ' class="tt-ichzeile"' : '') + '><span>' + r.rank + '.</span>' + eh(r.name) + '<b class="tt-pkt">' + r.points + ' P.</b></li>'; }).join('') + '</ol>';
   }
   function zeige() {
     if (!stand) return;

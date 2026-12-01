@@ -186,7 +186,8 @@ if (strpos($aktion, 'tipp_') === 0) {
       if (!isset($t['spieler'])) $t['spieler'] = array();
       if (!isset($t['ip'])) $t['ip'] = array();
       if (count($t['spieler']) >= 3000) throw new Exception('Die maximale Teilnehmerzahl ist erreicht.');
-      if (($t['ip'][$ip] ?? 0) >= 15) throw new Exception('Von diesem Anschluss gibt es heute schon sehr viele Anmeldungen. Bitte an die Turnierleitung wenden.');
+      // großzügig: in der Halle teilen sich viele Handys einen Anschluss (WLAN, Mobilfunk-Sammeladressen)
+      if (($t['ip'][$ip] ?? 0) >= 400) throw new Exception('Von diesem Anschluss gibt es heute schon sehr viele Anmeldungen. Bitte an die Turnierleitung wenden.');
       foreach ($t['spieler'] as $s) { if (kurz($s['name']) === kurz($name)) throw new Exception('Diesen Spitznamen gibt es schon. Bitte z. B. eine Zahl oder den Anfangsbuchstaben des Nachnamens ergänzen.'); }
       do { $id = bin2hex(random_bytes(3)); } while (isset($t['spieler'][$id]));
       $t['spieler'][$id] = array('name' => $name, 'hash' => hash('sha256', $token), 'tips' => array(), 'total' => null, 'zeit' => $jetzt);
