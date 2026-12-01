@@ -6,6 +6,10 @@
 //  - seiten/leitec-aufstellung.html: Mannschaften laden/speichern ihre Aufstellung mit ihrem Teamlink-Code
 //    (Aktionen "laden"/"speichern"); gesperrt, sobald die Mannschaft ihr erstes Spiel begonnen hat.
 //  - Die Steuerung holt die Aufstellungen ab (Aktion "abholen", nur mit Abholcode).
+//  - Tippspiel (seiten/leitec-tippspiel.html, kostenlos, ab 18): Anmeldung nur mit Spitzname (keine Kontaktdaten),
+//    Tipps bis zum Anpfiff des Spiels laut letztem Stand der Steuerung; die Steuerung holt die Tipps mit "abholen"
+//    ab, rechnet die Rangliste und schickt sie (nur Spitzname/Punkte) mit dem Stand zurück. Zeitstempel je Tipp,
+//    damit die Steuerung Tipps nach dem echten Anpfiff verwerfen kann.
 // Aufstellungen (Spielernamen) sind NICHT öffentlich. Daten außerhalb des Webordners in ~/leitec-daten
 // (wie die Besucherstatistik), damit der Upload (rsync --delete) sie nicht löscht.
 // Der Abholcode liegt nur auf dem Mac (LEITEC-CUP/webseite_code.txt); hier steht nur sein SHA-256.
@@ -49,6 +53,29 @@ function schreib($datei, $daten) {
   if (!@rename($tmp, $datei)) antwort(500, array('fehler' => 'Speichern nicht möglich'));
 }
 
+function tipps_ohne_codes($spieler) {
+  $aus = array();
+  foreach ($spieler as $id => $s) { unset($s['hash']); $aus[$id] = $s; }
+  return $aus;
+}
+
+// Datei sperren, lesen, ändern lassen, schreiben (für gleichzeitige Tipps vieler Handys)
+function aendern($datei, $fn) {
+  $fh = @fopen($datei, 'c+');
+  if (!$fh || !flock($fh, LOCK_EX)) antwort(500, array('fehler' => 'Speichern nicht möglich'));
+  $inhalt = stream_get_contents($fh);
+  $d = $inhalt ? json_decode($inhalt, true) : array();
+  if (!is_array($d)) $d = array();
+  try { $erg = $fn($d); } catch (Exception $e) { flock($fh, LOCK_UN); fclose($fh); antwort(400, array('fehler' => $e->getMessage())); }
+  ftruncate($fh, 0); rewind($fh);
+  fwrite($fh, json_encode($d, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
+  fflush($fh); flock($fh, LOCK_UN); fclose($fh);
+  @chmod($datei, 0600);
+  return $erg;
+}
+
+function kurz($s) { $s = function_exists('mb_strtolower') ? mb_strtolower($s, 'UTF-8') : strtolower($s); return preg_replace('/[^\p{L}\p{N}]/u', '', $s); }
+
 function code_ok($code) { return is_string($code) && $code !== '' && hash_equals(CODE_SHA256, hash('sha256', $code)); }
 
 $ordner = datenordner();
@@ -56,6 +83,7 @@ if ($ordner === '') antwort(500, array('fehler' => 'Kein beschreibbarer Datenord
 $STAND = $ordner . '/stand.json';
 $TEAMS = $ordner . '/teams.json';
 $AUFST = $ordner . '/aufstellungen.json';
+$TIPPS = $ordner . '/tipps.json';
 
 $methode = $_SERVER['REQUEST_METHOD'] ?? '';
 if ($methode === 'GET') {
@@ -71,10 +99,11 @@ if (!is_array($d)) antwort(400, array('fehler' => 'Ungültige Anfrage'));
 $aktion = (string)($d['aktion'] ?? '');
 
 // ---------------------------------------------------------------- Steuerung
-if ($aktion === 'stand' || $aktion === 'abholen' || $aktion === 'leeren') {
+if ($aktion === 'stand' || $aktion === 'abholen' || $aktion === 'leeren' || $aktion === 'tipps_leeren') {
   if (!code_ok($d['code'] ?? '')) antwort(403, array('fehler' => 'Zugriff verweigert'));
-  if ($aktion === 'abholen') antwort(200, array('aufstellungen' => lies($AUFST)));
-  if ($aktion === 'leeren') { @unlink($AUFST); @unlink($TEAMS); @unlink($STAND); antwort(200, array('ok' => true)); }
+  if ($aktion === 'abholen') { $tp = lies($TIPPS); antwort(200, array('aufstellungen' => lies($AUFST), 'tipps' => tipps_ohne_codes($tp['spieler'] ?? array()))); }
+  if ($aktion === 'tipps_leeren') { @unlink($TIPPS); antwort(200, array('ok' => true)); }
+  if ($aktion === 'leeren') { @unlink($AUFST); @unlink($TEAMS); @unlink($STAND); @unlink($TIPPS); antwort(200, array('ok' => true)); }
   $stand = $d['stand'] ?? null;
   $codes = $d['teamcodes'] ?? null;
   if (!is_array($stand) || !is_array($codes)) antwort(400, array('fehler' => 'Stand fehlt'));
@@ -135,6 +164,76 @@ if ($aktion === 'laden' || $aktion === 'speichern') {
   fflush($fh); flock($fh, LOCK_UN); fclose($fh);
   @chmod($AUFST, 0600);
   antwort(200, array('ok' => true, 'players' => $sauber));
+}
+
+// ---------------------------------------------------------------- Tippspiel
+if (strpos($aktion, 'tipp_') === 0) {
+  $stand = lies($STAND);
+  $tp = $stand['tipp'] ?? null;
+  if (!$stand || !is_array($tp)) antwort(409, array('fehler' => 'Das Tippspiel ist noch nicht freigeschaltet.'));
+  $zu = !empty($tp['locked']);
+  $jetzt = time();
+
+  if ($aktion === 'tipp_anmelden') {
+    if ($zu) antwort(409, array('fehler' => 'Das Tippspiel ist geschlossen.'));
+    if (empty($d['ab18']) || empty($d['bedingungen'])) antwort(400, array('fehler' => 'Bitte bestätigen, dass du mindestens 18 Jahre alt bist und die Teilnahmebedingungen gelesen hast.'));
+    $name = trim(preg_replace('/\s+/u', ' ', (string)($d['name'] ?? '')));
+    $laenge = function_exists('mb_strlen') ? mb_strlen($name, 'UTF-8') : strlen($name);
+    if ($laenge < 2 || $laenge > 24 || kurz($name) === '') antwort(400, array('fehler' => 'Bitte einen Spitznamen mit 2 bis 24 Zeichen eingeben.'));
+    $ip = hash('sha256', 'leitec' . ($_SERVER['REMOTE_ADDR'] ?? '') . date('Y-m-d'));
+    $token = rtrim(strtr(base64_encode(random_bytes(18)), '+/', '-_'), '=');
+    $id = aendern($TIPPS, function (&$t) use ($name, $token, $ip, $jetzt) {
+      if (!isset($t['spieler'])) $t['spieler'] = array();
+      if (!isset($t['ip'])) $t['ip'] = array();
+      if (count($t['spieler']) >= 3000) throw new Exception('Die maximale Teilnehmerzahl ist erreicht.');
+      if (($t['ip'][$ip] ?? 0) >= 15) throw new Exception('Von diesem Anschluss gibt es heute schon sehr viele Anmeldungen. Bitte an die Turnierleitung wenden.');
+      foreach ($t['spieler'] as $s) { if (kurz($s['name']) === kurz($name)) throw new Exception('Diesen Spitznamen gibt es schon. Bitte z. B. eine Zahl oder den Anfangsbuchstaben des Nachnamens ergänzen.'); }
+      do { $id = bin2hex(random_bytes(3)); } while (isset($t['spieler'][$id]));
+      $t['spieler'][$id] = array('name' => $name, 'hash' => hash('sha256', $token), 'tips' => array(), 'total' => null, 'zeit' => $jetzt);
+      $t['ip'][$ip] = ($t['ip'][$ip] ?? 0) + 1;
+      return $id;
+    });
+    antwort(200, array('ok' => true, 'id' => $id, 'token' => $token, 'name' => $name));
+  }
+
+  // alle weiteren Aktionen nur mit eigener Teilnahme
+  $id = (string)($d['id'] ?? '');
+  $token = (string)($d['token'] ?? '');
+  $alle = lies($TIPPS);
+  $ich = $alle['spieler'][$id] ?? null;
+  if (!preg_match('/^[0-9a-f]{6}$/', $id) || !$ich || $token === '' || !hash_equals($ich['hash'], hash('sha256', $token))) {
+    usleep(300000);
+    antwort(403, array('fehler' => 'Teilnahme nicht gefunden. Bitte neu anmelden.'));
+  }
+  if ($aktion === 'tipp_laden') antwort(200, array('name' => $ich['name'], 'id' => $id, 'tips' => $ich['tips'], 'total' => $ich['total']));
+
+  $spiele = $stand['matches'] ?? array();
+  if ($aktion === 'tipp_setzen') {
+    $nr = filter_var($d['spiel'] ?? null, FILTER_VALIDATE_INT, array('options' => array('min_range' => 0, 'max_range' => 15)));
+    $m = ($nr === false) ? null : ($spiele[$nr] ?? null);
+    if (!$m || $m['home'] === null || $m['away'] === null || !empty($m['started']) || !empty($m['done']) || $zu)
+      antwort(409, array('fehler' => 'Für dieses Spiel kann nicht mehr getippt werden.'));
+    $leer = (($d['heim'] ?? '') === '' || ($d['heim'] ?? null) === null) && (($d['gast'] ?? '') === '' || ($d['gast'] ?? null) === null);
+    $h = filter_var($d['heim'] ?? null, FILTER_VALIDATE_INT, array('options' => array('min_range' => 0, 'max_range' => 30)));
+    $g = filter_var($d['gast'] ?? null, FILTER_VALIDATE_INT, array('options' => array('min_range' => 0, 'max_range' => 30)));
+    if (!$leer && ($h === false || $g === false)) antwort(400, array('fehler' => 'Bitte für beide Mannschaften eine Zahl von 0 bis 30 eintragen.'));
+    if (!$leer && (string)$nr === '14' && !(($h === 1 && $g === 0) || ($h === 0 && $g === 1))) antwort(400, array('fehler' => 'Beim 9-Meter-Schießen bitte den Sieger wählen.'));
+    aendern($TIPPS, function (&$t) use ($id, $nr, $h, $g, $leer, $jetzt) {
+      if ($leer) unset($t['spieler'][$id]['tips'][(string)$nr]);
+      else $t['spieler'][$id]['tips'][(string)$nr] = array($h, $g, $jetzt);
+      return true;
+    });
+    antwort(200, array('ok' => true));
+  }
+  if ($aktion === 'tipp_tore') {
+    $erstes = $spiele[0] ?? array();
+    if (!empty($erstes['started']) || !empty($erstes['done']) || $zu) antwort(409, array('fehler' => 'Die Zusatzfrage ist seit dem ersten Anpfiff geschlossen.'));
+    $leer = ($d['wert'] ?? '') === '' || ($d['wert'] ?? null) === null;
+    $w = filter_var($d['wert'] ?? null, FILTER_VALIDATE_INT, array('options' => array('min_range' => 0, 'max_range' => 500)));
+    if (!$leer && $w === false) antwort(400, array('fehler' => 'Bitte eine Zahl von 0 bis 500 eintragen.'));
+    aendern($TIPPS, function (&$t) use ($id, $w, $leer, $jetzt) { $t['spieler'][$id]['total'] = $leer ? null : array($w, $jetzt); return true; });
+    antwort(200, array('ok' => true));
+  }
 }
 
 antwort(400, array('fehler' => 'Unbekannte Aktion'));

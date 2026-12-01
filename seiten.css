@@ -561,3 +561,35 @@ html.gl-offen{overflow:hidden}
 .ta-meldung.ok{background:#e6f4ea;color:#1e5e2f}
 .ta-meldung.fehler{background:#fdecea;color:#8c1d18}
 .ta-meldung:empty{display:none}
+/* Tippspiel (seiten/leitec-tippspiel.html) */
+.tt-feld{display:flex;flex-direction:column;gap:6px;font:600 18px 'SCH Barlow',Arial,sans-serif;color:#1b2d4f;margin:0 0 14px}
+.tt-feld input{font:20px 'SCH Barlow',Arial,sans-serif;padding:12px;border:1px solid #c9d1dd;border-radius:4px;max-width:420px}
+.tt-haken{display:flex;gap:10px;align-items:flex-start;font:16px/1.5 'SCH Barlow',Arial,sans-serif;color:#33415c;margin:0 0 10px}
+.tt-haken input{width:22px;height:22px;flex:none;margin-top:1px}
+.tt-code{font:16px 'SCH Barlow',Arial,sans-serif;color:#33415c}
+.tt-code strong{font:700 22px 'SCH Barlow',Impact,sans-serif;letter-spacing:2px;color:#1b2d4f}
+.tt-stand{display:flex;gap:28px;font:18px 'SCH Barlow',Arial,sans-serif;color:#33415c;margin:8px 0}
+.tt-stand b{font:700 34px 'SCH Barlow',Impact,sans-serif;color:#1b2d4f}
+.tt-spiel{grid-template-columns:200px 1fr auto}
+.tt-paar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;font:700 19px/1.3 'SCH Barlow',Arial,sans-serif;color:#1b2d4f}
+.tt-gegen{font-style:normal;color:#5f6a7b}
+.tt-rechts{display:flex;align-items:center;gap:12px;justify-content:flex-end}
+.tt-eingabe{display:flex;align-items:center;gap:6px}
+.tt-eingabe input{width:60px;font:700 22px 'SCH Barlow',Impact,sans-serif;text-align:center;padding:8px 4px;border:1px solid #c9d1dd;border-radius:4px}
+.tt-eingabe i{font-style:normal;font-weight:700;color:#5f6a7b}
+.tt-9m{display:flex;flex-direction:column;gap:6px}
+.tt-9m button{font:700 15px 'SCH Barlow',Arial,sans-serif;border:1px solid #c9d1dd;background:#fff;color:#1b2d4f;border-radius:4px;padding:8px 12px;cursor:pointer}
+.tt-9m button[aria-pressed=true]{background:#1b2d4f;color:#fff;border-color:#1b2d4f}
+.tt-dein{font:600 16px 'SCH Barlow',Arial,sans-serif;color:#5f6a7b;white-space:nowrap}
+.tt-punkte{font:700 18px 'SCH Barlow',Impact,sans-serif;border-radius:4px;padding:4px 8px;background:#eaf0f7;color:#5f6a7b}
+.tt-punkte.p4{background:#2e7d32;color:#fff}.tt-punkte.p3{background:#5aa05e;color:#fff}.tt-punkte.p2{background:#9ccc9f;color:#1b2d4f}
+.tt-rang .tt-pkt{margin-left:auto;font:700 20px 'SCH Barlow',Impact,sans-serif}
+.tt-rang li.tt-ichzeile{background:#eaf0f7}
+.tt-bedingungen{margin:30px 0;border:1px solid #dce1e9;border-radius:6px;padding:14px 18px;background:#fff}
+.tt-bedingungen summary{font:700 18px 'SCH Barlow',Arial,sans-serif;color:#1b2d4f;cursor:pointer}
+.sp-inhalt .tt-bedingungen p{font-size:15px;line-height:1.6}
+@media(max-width:767px){
+.tt-spiel{grid-template-columns:1fr}
+.tt-paar{font-size:17px}
+.tt-rechts{justify-content:flex-start;padding-left:6px}
+}
