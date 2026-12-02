@@ -22,6 +22,7 @@
   var schluessel = null;
   var beitraege = [];      // [{slug, daten, sha}]
   var aktuell = null;      // Beitrag im Editor
+  var datumVomSpiel = false; // Datum automatisch auf den Spieltag gesetzt (wird beim Wechsel weg von „Spielbericht“ zurückgenommen)
   var neueBilder = {};     // pfad -> base64 (noch nicht hochgeladen)
 
   // ---------------------------------------------------------------- GitHub
@@ -281,6 +282,7 @@
     $('[data-editortitel]').textContent = b ? 'Beitrag bearbeiten' : 'Neuer Beitrag';
     form.titel.value = d.titel || '';
     form.datum.value = d.datum || new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+    datumVomSpiel = false;
     form.rubrik.value = d.rubrik || 'News';
     form.teaser.value = d.teaser || '';
     form.entwurf.checked = !!d.entwurf;
@@ -483,6 +485,15 @@
     $('[data-sbbildtipp]').hidden = form.rubrik.value !== 'Spielbericht';
   }
   form.rubrik.addEventListener('change', zeigeSpieldaten);
+  // Wurde ein eingefügter Text erst als Spielbericht erkannt und dann doch als News o. Ä. eingeordnet,
+  // gilt wieder das heutige Datum (sonst landet der Beitrag mit dem Spieltag weit hinten, Lärz-Beitrag 02.12.2026)
+  form.rubrik.addEventListener('change', function () {
+    if (form.rubrik.value !== 'Spielbericht' && datumVomSpiel && !aktuell) {
+      form.datum.value = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+      datumVomSpiel = false;
+      meldung('Datum auf heute gesetzt (vorher automatisch der erkannte Spieltag).', 'ok');
+    }
+  });
 
   // Mannschaft: Nachwuchs ohne Vorbericht; 2. Mannschaft auswärts = schlanke Seite (werkzeuge/spielbericht.py)
   function zeigeMannschaft() {
@@ -533,7 +544,7 @@
       form.sp_ort_art.value = sp.heim ? 'heim' : 'auswaerts';
       if (!tag) form.sp_spieldatum.value = sp.datum;
       if (!form.sp_anstoss.value) form.sp_anstoss.value = sp.anstoss;
-      if (beimEinfuegen === true && !aktuell) form.datum.value = sp.datum;   // neuer Bericht steht beim Spieltag
+      if (beimEinfuegen === true && !aktuell) { form.datum.value = sp.datum; datumVomSpiel = true; }   // neuer Bericht steht beim Spieltag
       var datum = sp.datum.slice(8, 10) + '.' + sp.datum.slice(5, 7) + '.';
       hinweis.textContent = 'Automatisch erkannt: ' + sp.mannschaft + ' – ' + (sp.heim ? 'Heimspiel gegen ' : 'auswärts bei ') + sp.gegner +
         ' am ' + datum + (passend.length > 1 ? ' (mehrere Spiele passen – bitte prüfen)' : '');
@@ -797,6 +808,10 @@
   function spielberichtEinsetzen(t) {
     var r = spielberichtZerlegen(t);
     if (!r) return false;
+    // Beschriftungen aus Textvorlagen („Titel:“, „Teaser:“ …) nicht mit übernehmen
+    var LABEL = /^\s*(?:Titel|Überschrift|Headline|Kurztitel|Teaser|Anreißer|Anreisser|Vorspann|Einleitung)\s*:\s*/i;
+    r.titel = r.titel.replace(LABEL, ''); r.teaser = (r.teaser || '').replace(LABEL, ''); r.kurz = (r.kurz || '').replace(LABEL, '');
+    r.html = r.html.replace(/(<p>)\s*(?:Teaser|Anreißer|Anreisser|Vorspann|Einleitung)\s*:\s*/i, '$1');
     form.rubrik.value = 'Spielbericht';
     form.rubrik.dispatchEvent(new Event('change'));
     form.titel.value = r.titel;
@@ -816,7 +831,7 @@
     var liga = t.match(LIGEN);
     if (liga && !form.sp_wettbewerb.value.trim()) form.sp_wettbewerb.value = liga[1];
     if (r.spiel && r.spiel.gegner) {
-      if (r.spiel.spieldatum && !aktuell) form.datum.value = r.spiel.spieldatum;
+      if (r.spiel.spieldatum && !aktuell) { form.datum.value = r.spiel.spieldatum; datumVomSpiel = true; }
       erkenneMannschaft(true);
       zeichneVorberichte();
       aktualisiereKnopf();
@@ -918,7 +933,7 @@
         form.sp_ort_art.value = sp.heim ? 'heim' : 'auswaerts';
         form.sp_spieldatum.value = sp.datum;
         if (!form.sp_anstoss.value) form.sp_anstoss.value = sp.anstoss;
-        if (!aktuell) form.datum.value = sp.datum;   // Bericht steht in der Liste beim Spieltag
+        if (!aktuell) { form.datum.value = sp.datum; datumVomSpiel = true; }   // Bericht steht in der Liste beim Spieltag
         var hinweis = $('[data-mannschafterkannt]');
         hinweis.textContent = 'Automatisch erkannt: ' + sp.mannschaft + ' – ' + (sp.heim ? 'Heimspiel gegen ' : 'auswärts bei ') +
           sp.gegner + ' am ' + sp.datum.slice(8, 10) + '.' + sp.datum.slice(5, 7) + '.' + (treffer.unsicher ? ' (mehrere Spiele passen – bitte prüfen)' : '');
