@@ -285,6 +285,25 @@ def doppel_bild(d):
             return
 
 
+# Tippspiel-Hinweis (02.12.2026): Matchday-Beiträge zum Leitec Cup bekommen automatisch einen Kasten, dass es ein
+# Tippspiel gibt (Anmeldung über den QR-Code in der Halle, seiten/leitec-tippspiel.html). Erst ab der Ausgabe 2027
+# (Beiträge ab 01.12.2026), der Bericht vom Januar 2026 bleibt, wie er ist. Steht „Tippspiel“ schon im Text: nichts tun.
+TIPPSPIEL_AB = "2026-12-01"
+TIPPSPIEL_HINWEIS = (
+    '<aside class="sp-tipphinweis" style="background:#1b2d4f;color:#fff;border-radius:6px;padding:20px 24px;margin:28px 0">'
+    '<h3 style="color:#fff;margin:0 0 8px">Tippspiel zum Leitec® Cup</h3>'
+    '<p style="color:#fff;margin:0">Beim Leitec® Cup gibt es ein Tippspiel: Tippt die Ergebnisse der Spiele und gewinnt '
+    'einen von drei tollen Preisen. Die Teilnahme ist kostenlos und ab 18 Jahren möglich. '
+    '<strong>Mehr Informationen gibt es am Spieltag in der Dreifelderhalle.</strong></p></aside>')
+
+
+def tippspiel_hinweis(d):
+    titel = (d.get("titel") or "").lower()
+    if (d.get("datum", "") >= TIPPSPIEL_AB and "leitec" in titel and "matchday" in titel
+            and "tippspiel" not in d["text"].lower()):
+        d["text"] += TIPPSPIEL_HINWEIS
+
+
 def lade_beitraege():
     beitraege = []
     for pfad in sorted(glob.glob(os.path.join(REPO, "inhalte/beitraege/*.json"))):
@@ -322,6 +341,7 @@ def lade_beitraege():
         if not isinstance(d.get("spiel"), dict):
             d["spiel"] = {}
         doppel_bild(d)
+        tippspiel_hinweis(d)
         if d.get("rubrik") == "Spielbericht":
             spieldaten_aus_text(d)
         # Spielbericht ohne eigenes Titelbild: das erste Galeriebild ist Bild 1 (auch für die News-Karte)
