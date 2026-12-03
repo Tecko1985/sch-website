@@ -99,11 +99,12 @@ def bezeichnung(z, sch_name, nach_team):
 
 
 def turnier_eintrag(z, label):
-    """Ein Nachwuchsturnier als eine Zeile: Name (Wettbewerb), Ort und Uhrzeit des ersten Spiels."""
+    """Ein Turnier als eine Zeile: Name (Wettbewerb), Ort und Uhrzeit des ersten Spiels."""
+    art = "herren" if label.endswith("Mannschaft") else "nachwuchs"
     e = lambda s: html.escape(s, quote=True)
     link = (f'<a href="{e(z["spiel"])}">Zum Turnier<span class="tm-sr"> {e(label)}: {e(z["wettbewerb"])}</span></a>'
             if z["spiel"] else "")
-    return (f'<li class="tm-spiel nachwuchs turnier"><span class="tm-zeit">{z["zeit"]}</span>'
+    return (f'<li class="tm-spiel {art} turnier"><span class="tm-zeit">{z["zeit"]}</span>'
             f'<span class="tm-team"><b>{e(label)}</b><small>Turnier</small></span>'
             f'<span class="tm-paar"><span class="tm-gegner"><span>{e(z["wettbewerb"])}</span></span>'
             f'<small class="tm-platz">{e(z["ort"])}</small></span>'
@@ -111,11 +112,11 @@ def turnier_eintrag(z, label):
 
 
 def turniere_zusammenfassen(spiele):
-    """Nachwuchs: mehrere Spiele derselben Mannschaft am selben Tag am selben Ort sind ein Turnier
+    """Mehrere Spiele derselben Mannschaft (Herren und Nachwuchs) am selben Tag am selben Ort sind ein Turnier
     (Hallenturnier, Futsal-Spieltag). Davon bleibt nur ein Eintrag mit der Uhrzeit des ersten Spiels."""
     gruppen = {}
     for z in spiele:
-        if z["label"].endswith("Mannschaft") or z.get("abgesetzt") or not z["ort"]:
+        if z.get("abgesetzt") or not z["ort"]:
             continue
         gruppen.setdefault((z["datum"], z["label"], z["ort"]), []).append(z)
     weg = set()
@@ -287,6 +288,15 @@ def naechste_spiele_liste(spiele, label, anzahl=6):
     teile = []
     for z in [z for z in spiele if z["label"] == label and not z.get("abgesetzt")][:anzahl]:
         d = datetime.date.fromisoformat(z["datum"])
+        if z.get("turnier"):
+            link = (f'<a href="{e(z["spiel"])}">Zum Turnier<span class="tm-sr"> {e(z["wettbewerb"])}</span></a>'
+                    if z["spiel"] else "")
+            teile.append(f'<li class="tm-spiel turnier"><span class="tm-zeit">{z["zeit"]}</span>'
+                         f'<span class="tm-team"><b>{KURZTAGE[d.weekday()]}, {d.day:02d}.{d.month:02d}.</b><small>Turnier</small></span>'
+                         f'<span class="tm-paar"><span class="tm-gegner"><span>{e(z["wettbewerb"])}</span></span>'
+                         f'<small class="tm-platz">{e(z["ort"])}</small></span>'
+                         f'<span class="tm-info"><em class="tm-marke turnier">Turnier</em>{link}</span></li>')
+            continue
         heim = ist_sch(z["heim"])
         marke = '<em class="tm-marke">Heimspiel</em>' if heim else '<em class="tm-marke aus">Auswärts</em>'
         link = (f'<a href="{e(z["spiel"])}">Zum Spiel<span class="tm-sr"> {e(z["heim"])} gegen {e(z["gast"])}</span></a>'
