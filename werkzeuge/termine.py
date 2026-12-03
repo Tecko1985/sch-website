@@ -134,6 +134,30 @@ def turniere_zusammenfassen(spiele):
 STAND = r"Stand: \d{2}\.\d{2}\.\d{4}, \d{2}:\d{2} Uhr"
 
 
+TURNIERE = os.path.join(REPO, "inhalte", "turniere.json")
+
+
+def eigene_turniere(vorlage, heute, ordner=None):
+    """Selbst ausgerichtete Turniere (inhalte/turniere.json, z. B. Lärz & Weiß Cup): Seite schreiben und
+    als Turnier-Eintrag für die Termine liefern."""
+    import turniere
+    aus = []
+    for t in turniere.eigene_turniere(TURNIERE):
+        if t["datum"] < heute:
+            continue
+        z = {"datum": t["datum"], "zeit": t["zeit"], "label": t["label"], "wettbewerb": t["name"], "ort": t["ort"],
+             "heim": "", "gast": "", "spiel": "", "info": "", "turnier": True}
+        datei = turniere.dateiname(z)
+        pfad = os.path.join(ordner or os.path.join(REPO, "seiten"), datei)
+        neu = turniere.eigene_seite(vorlage, t)
+        alt = open(pfad, encoding="utf-8").read() if os.path.exists(pfad) else ""
+        if re.sub(STAND, "", alt) != re.sub(STAND, "", neu):
+            open(pfad, "w", encoding="utf-8").write(neu)
+        z["seite"] = datei
+        aus.append(z)
+    return aus
+
+
 def turnierseiten(spiele, vorlage, heute):
     """Für jedes Turnier eine eigene Seite mit dem ganzen Turnierplan (werkzeuge/turniere.py). Turniere, die mehr
     als 10 Tage entfernt sind und schon eine Seite haben, werden nicht jedes Mal neu bei fussball.de abgefragt."""
@@ -412,6 +436,7 @@ def baue(heute=None):
     spiele = sorted(einmal.values(), key=lambda z: (z["datum"], z["zeit"]))
     spiele = turniere_zusammenfassen(spiele)
     turnierseiten(spiele, alt, heute)
+    spiele = sorted(spiele + eigene_turniere(alt, heute), key=lambda z: (z["datum"], z["zeit"]))
 
     wanderungen = wandertermine(heute)
     termine = sorted([(z["datum"], z["zeit"], 0, eintrag(z, z["label"])) for z in spiele]

@@ -154,7 +154,7 @@ def ist_sch(name):
     return "Heiligenstadt" in name and "SC 1911" in name
 
 
-def seite(vorlage, z, plan, vollstaendig):
+def seite(vorlage, z, plan, vollstaendig, extra=""):
     """Turnierseite im Rahmen der Termine-Seite (Menü, Kopfbild, Fußzeile)."""
     e = lambda s: html.escape(s, quote=True)
     d = datetime.date.fromisoformat(z["datum"])
@@ -163,29 +163,34 @@ def seite(vorlage, z, plan, vollstaendig):
     zeilen = []
     for s in plan:
         wir = ist_sch(s["heim"]) or ist_sch(s["gast"])
-        if s["tore"]:
+        if s.get("tore"):
             marke = f'<em class="tm-marke{"" if wir else " aus"}">{s["tore"][0]} : {s["tore"][1]}</em>'
         else:
             marke = '<em class="tm-marke turnier">Unser Spiel</em>' if wir else ""
         link = (f'<a href="{e(s["spiel"])}">Zum Spiel<span class="tm-sr"> {e(s["heim"])} gegen {e(s["gast"])}</span></a>'
-                if s["spiel"] else "")
+                if s.get("spiel") else "")
         zeilen.append(
             f'<li class="tm-spiel{" heim" if wir else ""}"><span class="tm-zeit">{s["zeit"]}</span>'
-            f'<span class="tm-team"><b>{"SCH" if wir else "&nbsp;"}</b><small>{e(s["wettbewerb"])}</small></span>'
+            f'<span class="tm-team"><b>{"SCH" if wir else "&nbsp;"}</b><small>{e(s.get("wettbewerb") or "")}</small></span>'
             f'<span class="tm-paar"><span class="tm-gegner"><span>{e(s["heim"])}</span><i aria-hidden="true">:</i>'
             f'<span>{e(s["gast"])}</span></span></span><span class="tm-info">{marke}{link}</span></li>')
     import zoneinfo
     stand = datetime.datetime.now(zoneinfo.ZoneInfo("Europe/Berlin")).strftime("%d.%m.%Y, %H:%M Uhr")
     beginn = min((s["zeit"] for s in plan), default=z["zeit"])
     wann = f"Beginn {beginn} Uhr" + (f" · unser erstes Spiel {z['zeit']} Uhr" if beginn != z["zeit"] else "")
-    hinweis = ("Alle Spiele des Turniers mit Ergebnissen, sobald sie bei fussball.de eingetragen sind."
-               if vollstaendig else
-               "Der vollständige Turnierplan ist bei fussball.de noch nicht abrufbar; hier stehen vorerst unsere Spiele.")
+    if z.get("spielzeit"):
+        wann += f" · Spielzeit {z['spielzeit']} Minuten"
+    hinweis = "" if vollstaendig else "Der vollständige Turnierplan folgt, hier stehen vorerst unsere Spiele. "
+    if plan:
+        liste = '<ul class="tm-liste">\n' + "\n".join(zeilen) + "\n</ul>"
+    else:
+        liste = '<p class="tm-leer">Der Spielplan folgt.</p>'
+    hervor = "Unsere Spiele sind hervorgehoben. " if plan else ""
     inhalt = (f'<article class="sp-inhalt">\n<p class="tm-turnierkopf"><strong>{e(tag)}</strong> · {wann}<br>'
-              f'{e(z["ort"])}</p>\n<p>{hinweis} Unsere Spiele sind hervorgehoben. Stand: {stand}. '
-              f'<a href="termine.html">Alle Termine</a> · <a href="spiele.html">Alle Spiele</a></p>\n'
-              f'<section class="tm-tag" aria-label="Turnierplan"><h2><span>Turnierplan</span> {e(z["label"])}</h2>'
-              f'<ul class="tm-liste">\n' + "\n".join(zeilen) + "\n</ul></section>\n</article>")
+              f'{e(z["ort"])}</p>\n<p>{hinweis}{hervor}Stand: {stand}. '
+              f'<a href="termine.html">Alle Termine</a> · <a href="spiele.html">Alle Spiele</a></p>\n' + extra
+              + f'<section class="tm-tag" aria-label="Turnierplan"><h2><span>Turnierplan</span> {e(z["label"])}</h2>'
+              + liste + "</section>\n</article>")
     s = re.sub(r'<article class="sp-inhalt">.*?</article>', lambda m: inhalt, vorlage, count=1, flags=re.S)
     s = re.sub(r"<title>[^<]*</title>", f"<title>{e(titel)} · 1. SC 1911 Heiligenstadt</title>", s, count=1)
     s = re.sub(r'(<meta property="og:title" content=")[^"]*"', lambda m: m.group(1) + e(titel) + ' · 1. SC 1911 Heiligenstadt"', s)
@@ -195,3 +200,30 @@ def seite(vorlage, z, plan, vollstaendig):
     s = s.replace('<a href="termine.html" aria-current="page">', '<a href="termine.html">')
     s = s.replace("<span>Spielplan</span><h1>Termine</h1>", f"<span>Turnier</span><h1>{e(titel)}</h1>")
     return s
+
+
+# ---------------------------------------------------------------- eigene Turniere (z. B. Lärz & Weiß Cup)
+def eigene_turniere(datei):
+    """Turniere, die wir selbst ausrichten und die nicht bei fussball.de stehen (inhalte/turniere.json)."""
+    import json
+    try:
+        return json.load(open(datei, encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+
+
+def eigene_seite(vorlage, t):
+    """Turnierseite aus inhalte/turniere.json: Teilnehmer bzw. Gruppen, Spielplan und Ergebnisse (sobald eingetragen)."""
+    e = lambda s: html.escape(s, quote=True)
+    z = {"datum": t["datum"], "zeit": t["zeit"], "label": t["label"], "wettbewerb": t["name"], "ort": t["ort"],
+         "spielzeit": t.get("spielzeit")}
+    teile = []
+    for gruppe, teams in (t.get("gruppen") or {}).items():
+        wir = ' class="tm-wir"'
+        punkte = "".join(f'<li{wir if ist_sch(n) else ""}>{e(n)}</li>' for n in teams)
+        teile.append(f'<div class="tm-gruppe"><h3>{e(gruppe)}</h3><ul>{punkte}</ul></div>')
+    extra = (f'<section class="tm-gruppen" aria-label="Teilnehmer">{"".join(teile)}</section>\n' if teile else "")
+    plan = [{"zeit": s["zeit"], "wettbewerb": s.get("runde", ""), "heim": s["heim"], "gast": s["gast"],
+             "tore": tuple(s["tore"]) if s.get("tore") else None, "spiel": ""} for s in t.get("spiele") or []]
+    plan.sort(key=lambda s: s["zeit"])
+    return seite(vorlage, z, plan, True, extra)
