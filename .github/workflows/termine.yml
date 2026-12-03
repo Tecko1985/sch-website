@@ -57,9 +57,10 @@ jobs:
           TERMINE="seiten/termine.html seiten/erste-mannschaft.html seiten/zweite-mannschaft.html"
           KARTEN="index.html assets/wappen"
           # Abgebrochene Teile nicht halb uebernehmen
-          if [ "${{ steps.termine.outcome }}" != "success" ]; then git checkout -- $TERMINE; rm -f "$RUNNER_TEMP/bericht.txt"; fi
+          if [ "${{ steps.termine.outcome }}" != "success" ]; then git checkout -- $TERMINE; git checkout -- 'seiten/turnier-*.html' 2>/dev/null || true; git clean -fq -- 'seiten/turnier-*.html'; rm -f "$RUNNER_TEMP/bericht.txt"; fi
           if [ "${{ steps.spiele.outcome }}" != "success" ]; then git checkout -- $KARTEN; git clean -fdq -- assets/wappen; fi
           git add $TERMINE $KARTEN
+          git add -A -- 'seiten/turnier-*.html' 2>/dev/null || true  # eigene Turnierseiten (werkzeuge/turniere.py)
           if git diff --cached --quiet; then
             echo "Keine Aenderungen an Terminen und Spielkarten."
             exit 0

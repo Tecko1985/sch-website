@@ -197,7 +197,8 @@ def nachwuchs_kommend(termine, fupa_kommend, anzahl):
         kickoff = kickoff_iso(r["datum"], r["zeit"])
         if r["turnier"]:
             karten.append({"turnier": True, "kickoff": kickoff, "meta": f'{r["label"]} · {r["namen"][0] if r["namen"] else "Turnier"}',
-                           "name": r["namen"][0] if r["namen"] else "Turnier", "ort": r["ort"], "href": r["link"],
+                           "name": r["namen"][0] if r["namen"] else "Turnier", "ort": r["ort"],
+                           "href": r["link"] if r["link"].startswith("http") else "seiten/" + r["link"],
                            "sch_name": sch_name, "slug": ""})
             continue
         heim, gast = (r["namen"] + ["", ""])[:2]

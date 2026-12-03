@@ -102,8 +102,9 @@ def turnier_eintrag(z, label):
     """Ein Turnier als eine Zeile: Name (Wettbewerb), Ort und Uhrzeit des ersten Spiels."""
     art = "herren" if label.endswith("Mannschaft") else "nachwuchs"
     e = lambda s: html.escape(s, quote=True)
-    link = (f'<a href="{e(z["spiel"])}">Zum Turnier<span class="tm-sr"> {e(label)}: {e(z["wettbewerb"])}</span></a>'
-            if z["spiel"] else "")
+    ziel = z.get("seite") or z["spiel"]
+    link = (f'<a href="{e(ziel)}">Zum Turnier<span class="tm-sr"> {e(label)}: {e(z["wettbewerb"])}</span></a>'
+            if ziel else "")
     return (f'<li class="tm-spiel {art} turnier"><span class="tm-zeit">{z["zeit"]}</span>'
             f'<span class="tm-team"><b>{e(label)}</b><small>Turnier</small></span>'
             f'<span class="tm-paar"><span class="tm-gegner"><span>{e(z["wettbewerb"])}</span></span>'
@@ -125,8 +126,42 @@ def turniere_zusammenfassen(spiele):
             continue
         gruppe.sort(key=lambda z: z["zeit"])
         gruppe[0]["turnier"] = True
+        gruppe[0]["spiele"] = list(gruppe)
         weg.update(id(z) for z in gruppe[1:])
     return [z for z in spiele if id(z) not in weg]
+
+
+STAND = r"Stand: \d{2}\.\d{2}\.\d{4}, \d{2}:\d{2} Uhr"
+
+
+def turnierseiten(spiele, vorlage, heute):
+    """Für jedes Turnier eine eigene Seite mit dem ganzen Turnierplan (werkzeuge/turniere.py). Turniere, die mehr
+    als 10 Tage entfernt sind und schon eine Seite haben, werden nicht jedes Mal neu bei fussball.de abgefragt."""
+    import turniere
+    bald = (datetime.date.fromisoformat(heute) + datetime.timedelta(days=10)).isoformat()
+    for z in spiele:
+        if not z.get("turnier"):
+            continue
+        datei = turniere.dateiname(z)
+        pfad = os.path.join(REPO, "seiten", datei)
+        if os.path.exists(pfad) and z["datum"] > bald:
+            z["seite"] = datei
+            continue
+        try:
+            plan = turniere.turnierplan(z)
+        except Exception as fehler:
+            print(f"  Turnierplan {datei}: {fehler}", file=sys.stderr)
+            plan = None
+        if plan is None and os.path.exists(pfad):
+            z["seite"] = datei  # fussball.de gerade nicht erreichbar: bisherige Seite behalten
+            continue
+        neu = turniere.seite(vorlage, z, plan or turniere.eigene_spiele(z), bool(plan))
+        alt = open(pfad, encoding="utf-8").read() if os.path.exists(pfad) else ""
+        # nur der Zeitstempel anders: Datei nicht anfassen (sonst alle zwei Stunden ein Commit)
+        if re.sub(STAND, "", alt) != re.sub(STAND, "", neu):
+            open(pfad, "w", encoding="utf-8").write(neu)
+            print(f"  Turnierseite {datei}: {len(plan or [])} Spiele" + ("" if plan else " (nur unsere)"))
+        z["seite"] = datei
 
 
 def eintrag(z, label):
@@ -289,8 +324,9 @@ def naechste_spiele_liste(spiele, label, anzahl=6):
     for z in [z for z in spiele if z["label"] == label and not z.get("abgesetzt")][:anzahl]:
         d = datetime.date.fromisoformat(z["datum"])
         if z.get("turnier"):
-            link = (f'<a href="{e(z["spiel"])}">Zum Turnier<span class="tm-sr"> {e(z["wettbewerb"])}</span></a>'
-                    if z["spiel"] else "")
+            ziel = z.get("seite") or z["spiel"]
+            link = (f'<a href="{e(ziel)}">Zum Turnier<span class="tm-sr"> {e(z["wettbewerb"])}</span></a>'
+                    if ziel else "")
             teile.append(f'<li class="tm-spiel turnier"><span class="tm-zeit">{z["zeit"]}</span>'
                          f'<span class="tm-team"><b>{KURZTAGE[d.weekday()]}, {d.day:02d}.{d.month:02d}.</b><small>Turnier</small></span>'
                          f'<span class="tm-paar"><span class="tm-gegner"><span>{e(z["wettbewerb"])}</span></span>'
@@ -375,6 +411,7 @@ def baue(heute=None):
             einmal[k]["verlegt"] = True
     spiele = sorted(einmal.values(), key=lambda z: (z["datum"], z["zeit"]))
     spiele = turniere_zusammenfassen(spiele)
+    turnierseiten(spiele, alt, heute)
 
     wanderungen = wandertermine(heute)
     termine = sorted([(z["datum"], z["zeit"], 0, eintrag(z, z["label"])) for z in spiele]
