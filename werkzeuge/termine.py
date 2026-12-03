@@ -143,10 +143,14 @@ def eigene_turniere(vorlage, heute, ordner=None):
     import turniere
     aus = []
     for t in turniere.eigene_turniere(TURNIERE):
-        if t["datum"] < heute:
+        if (t.get("bis") or t["datum"]) < heute:
             continue
         z = {"datum": t["datum"], "zeit": t["zeit"], "label": t["label"], "wettbewerb": t["name"], "ort": t["ort"],
              "heim": "", "gast": "", "spiel": "", "info": "", "turnier": True}
+        if t.get("seite"):  # Turnier hat schon eine eigene Seite (z. B. seiten/leitec-cup.html)
+            z["seite"] = t["seite"]
+            aus.append(z)
+            continue
         datei = turniere.dateiname(z)
         pfad = os.path.join(ordner or os.path.join(REPO, "seiten"), datei)
         neu = turniere.eigene_seite(vorlage, t)

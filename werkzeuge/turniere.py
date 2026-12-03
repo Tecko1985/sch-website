@@ -159,6 +159,10 @@ def seite(vorlage, z, plan, vollstaendig, extra=""):
     e = lambda s: html.escape(s, quote=True)
     d = datetime.date.fromisoformat(z["datum"])
     tag = f"{TAGE[d.weekday()]}, {d.day}. {MONATE[d.month - 1]} {d.year}"
+    if z.get("bis") and z["bis"] != z["datum"]:  # mehrtägiges Turnier
+        b = datetime.date.fromisoformat(z["bis"])
+        tag = f"{d.day}. {MONATE[d.month - 1]} bis {TAGE[b.weekday()]}, {b.day}. {MONATE[b.month - 1]} {b.year}"
+        tag = f"{TAGE[d.weekday()]}, " + tag
     titel = f'{z["label"]} · {z["wettbewerb"]}'
     zeilen = []
     for s in plan:
@@ -176,7 +180,7 @@ def seite(vorlage, z, plan, vollstaendig, extra=""):
             f'<span>{e(s["gast"])}</span></span></span><span class="tm-info">{marke}{link}</span></li>')
     import zoneinfo
     stand = datetime.datetime.now(zoneinfo.ZoneInfo("Europe/Berlin")).strftime("%d.%m.%Y, %H:%M Uhr")
-    beginn = min((s["zeit"] for s in plan), default=z["zeit"])
+    beginn = min(plan, key=lambda s: (s.get("datum") or "", s["zeit"]))["zeit"] if plan else z["zeit"]
     wann = f"Beginn {beginn} Uhr" + (f" · unser erstes Spiel {z['zeit']} Uhr" if beginn != z["zeit"] else "")
     if z.get("spielzeit"):
         wann += f" · Spielzeit {z['spielzeit']} Minuten"
@@ -320,16 +324,23 @@ def eigene_seite(vorlage, t):
     """Turnierseite aus inhalte/turniere.json: Teilnehmer bzw. Gruppen, Spielplan und Ergebnisse (sobald eingetragen)."""
     e = lambda s: html.escape(s, quote=True)
     z = {"datum": t["datum"], "zeit": t["zeit"], "label": t["label"], "wettbewerb": t["name"], "ort": t["ort"],
-         "spielzeit": t.get("spielzeit"), "logo": t.get("logo")}
+         "spielzeit": t.get("spielzeit"), "logo": t.get("logo"), "bis": t.get("bis")}
     teile = []
     for gruppe, teams in (t.get("gruppen") or {}).items():
         wir = ' class="tm-wir"'
         punkte = "".join(f'<li{wir if ist_sch(n) else ""}>{e(n)}</li>' for n in teams)
         teile.append(f'<div class="tm-gruppe"><h3>{e(gruppe)}</h3><ul>{punkte}</ul></div>')
     extra = (f'<section class="tm-gruppen" aria-label="Teilnehmer">{"".join(teile)}</section>\n' if teile else "")
-    plan = [{"zeit": s["zeit"], "wettbewerb": s.get("runde", ""), "heim": s["heim"], "gast": s["gast"],
+    def kurztag(datum):
+        if not datum:
+            return ""
+        d = datetime.date.fromisoformat(datum)
+        return f"{TAGE[d.weekday()][:2]}., {d.day:02d}.{d.month:02d}."
+    plan = [{"zeit": s["zeit"], "datum": s.get("datum"),
+             "wettbewerb": " · ".join(x for x in (kurztag(s.get("datum")), s.get("runde", "")) if x),
+             "heim": s["heim"], "gast": s["gast"],
              "tore": tuple(s["tore"]) if s.get("tore") else None, "spiel": ""} for s in t.get("spiele") or []]
-    plan.sort(key=lambda s: s["zeit"])
+    plan.sort(key=lambda s: (s["datum"] or "", s["zeit"]))
     if t.get("meinturnierplan"):
         try:
             m = meinturnierplan(t["meinturnierplan"])

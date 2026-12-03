@@ -119,6 +119,8 @@ def turniertage():
     Tabellen von meinturnierplan.de schnell auf den Turnierseiten stehen (ab 30 Minuten vor Beginn bis 19:00 Uhr)."""
     aus = []
     for t in _turniere():
+        if not t.get("meinturnierplan"):
+            continue
         try:
             beginn = datetime.datetime.strptime(f"{t['datum']} {t['zeit']}", "%Y-%m-%d %H:%M").replace(tzinfo=BERLIN)
         except (KeyError, ValueError):
