@@ -88,13 +88,34 @@ def geplante_termine():
     return aus
 
 
+def turniertage():
+    """Eigene Turniere (inhalte/turniere.json): an diesen Tagen alle 20 Minuten abgleichen, damit Ergebnisse und
+    Tabellen von meinturnierplan.de schnell auf den Turnierseiten stehen (ab 30 Minuten vor Beginn bis 19:00 Uhr)."""
+    try:
+        liste = json.load(open(os.path.join(REPO, "inhalte", "turniere.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+    aus = []
+    for t in liste:
+        try:
+            beginn = datetime.datetime.strptime(f"{t['datum']} {t['zeit']}", "%Y-%m-%d %H:%M").replace(tzinfo=BERLIN)
+        except (KeyError, ValueError):
+            continue
+        x, ende = beginn - datetime.timedelta(minutes=30), beginn.replace(hour=19, minute=0)
+        while x <= ende:
+            aus.append(x)
+            x += datetime.timedelta(minutes=20)
+    return aus
+
+
 def abgleich_termine(ab, bis):
     """Zeitpunkte für „Termine abgleichen“ zwischen ab und bis (deutsche Zeit)."""
     aus, tag = [], ab.date()
     while tag <= bis.date():
         aus += [datetime.datetime(tag.year, tag.month, tag.day, h, m, tzinfo=BERLIN) for h, m in ABGLEICH]
         tag += datetime.timedelta(days=1)
-    return [x for x in aus if ab < x <= bis]
+    aus += turniertage()
+    return sorted({x for x in aus if ab < x <= bis})
 
 
 def anstoesse():

@@ -151,7 +151,7 @@ def dateiname(z):
 
 
 def ist_sch(name):
-    return "Heiligenstadt" in name and "SC 1911" in name
+    return ("Heiligenstadt" in name and "SC 1911" in name) or name.startswith("1. SCH ")
 
 
 def seite(vorlage, z, plan, vollstaendig, extra=""):
@@ -212,6 +212,106 @@ def eigene_turniere(datei):
         return []
 
 
+# ---------------------------------------------------------------- meinturnierplan.de
+def _text(s):
+    return re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", s))).strip()
+
+
+def _blob(t):
+    """Eingebettete Turnierdaten (Teilnehmer, Gruppen, Spiele) der meinturnierplan-Seite."""
+    import json
+    i = t.find('"groupMatches"')
+    j, tiefe = i, 0
+    while j > 0:
+        j -= 1
+        if t[j] == "}":
+            tiefe += 1
+        elif t[j] == "{":
+            if tiefe:
+                tiefe -= 1
+                continue
+            try:
+                d = json.JSONDecoder().raw_decode(t[j:])[0]
+                if "groupMatches" in d:
+                    return d
+            except ValueError:
+                pass
+    return {}
+
+
+def _team(zelle):
+    """Mannschaft aus einer Spielzelle; in der K.-o.-Runde steht über dem Namen die Herkunft („1. Gruppe A“),
+    der Name selbst ist bis zur Entscheidung „–“."""
+    teile = [_text(x) for x in re.findall(r'<div class="[^"]*break-words[^"]*">(.*?)</div>', zelle, re.S)]
+    if teile:
+        name = teile[-1]
+        return teile[0] if name in ("–", "") else name
+    return _text(zelle)
+
+
+def meinturnierplan(url):
+    """Spielplan, Tabellen und Endplatzierung eines Turniers bei meinturnierplan.de.
+    Liefert {"spiele": [...], "tabellen": [(Name, [(Pl, Team, Sp, Tore, Pkt)])], "endstand": [(Pl, Team)]}."""
+    t = hole(url)
+    d = _blob(t)
+    gruppen = [f"Gruppe {g.get('name') or g.get('displayId')}" for g in d.get("groups") or []]
+    namen_kurz = {g.get("displayId"): g.get("name") for g in d.get("groups") or []}
+    t = re.sub(r'<div class="cp-ctx-item".*?</div>', "", t, flags=re.S)
+    t = re.sub(r'<div x-show="isOpen" class="cp-ctx-box"[^>]*>\s*</div>', "", t)
+    spiele, tabellen, endstand = [], [], []
+    for seg in re.split(r'<div role="row"', t)[1:]:
+        klasse = (re.match(r'[^>]*?class="([^"]*)"', seg, re.S) or [None, ""])[1]
+        if "table-header" in klasse:
+            if "cp-rank-row" in klasse:
+                tabellen.append([])
+            continue
+        nr = re.search(r"matchContextMenu\('(\d+)'\)", seg)
+        if nr and "tournament-grid" in klasse:
+            zellen = dict()
+            for k, v in re.findall(r'<div role="cell" class="([^"]*)"[^>]*>(.*?)(?=<div role="cell"|\Z)', seg, re.S):
+                for name in ("time", "group", "team-1", "team-2", "score"):
+                    if name in k and name not in zellen:
+                        zellen[name] = v
+            runde = re.search(r'<div class="col-span-full[^"]*">([^<]*)</div>', seg)
+            gr = _text(zellen.get("group", ""))
+            stand = re.match(r"(\d+)\s*:\s*(\d+)", _text(re.split(r"</div>", zellen.get("score", ""))[0]))
+            spiele.append({"nr": int(nr.group(1)), "zeit": _text(zellen.get("time", ""))[:5],
+                           "runde": _text(runde.group(1)) if runde else (f"Gruppe {namen_kurz.get(gr, gr)}" if gr else ""),
+                           "heim": _team(zellen.get("team-1", "")), "gast": _team(zellen.get("team-2", "")),
+                           "tore": (int(stand.group(1)), int(stand.group(2))) if stand else None})
+        elif "cp-rank-row" in klasse and tabellen is not None:
+            if not tabellen:
+                tabellen.append([])
+            pl = re.search(r'cp-rank-cell-rank">\s*<span[^>]*>([^<]*)</span>', seg)
+            team = re.search(r'cp-rank-cell-team.*?<div>([^<]*)</div>', seg, re.S)
+            sp = re.search(r'title="common\.tournament\.matches"[^>]*>([^<]*)<', seg)
+            tore = re.search(r'cp-rank-cell-goals[^>]*>([^<]*)<', seg)
+            pkt = re.search(r'title="common\.tournament\.points"[^>]*>([^<]*)<', seg)
+            if team:
+                tabellen[-1].append(tuple(_text(x.group(1)) if x else "–" for x in (pl, team, sp, tore, pkt)))
+        elif "grid-cols-[3em_1fr]" in klasse:
+            m = re.search(r">\s*(\d+)\.\s*</", seg)
+            name = _text(re.sub(r"^\s*>\s*\d+\.", "", _text(seg.split('<div role="row"')[0])))
+            zellen = re.findall(r'<div role="cell"[^>]*>(.*?)</div>', seg, re.S)
+            if len(zellen) >= 2:
+                endstand.append((_text(zellen[0]).rstrip("."), _text(zellen[1])))
+    tabellen = [x for x in tabellen if x]
+    namen = gruppen if len(gruppen) == len(tabellen) else (["Tabelle"] if len(tabellen) == 1 else
+                                                           [f"Tabelle {i + 1}" for i in range(len(tabellen))])
+    return {"spiele": sorted(spiele, key=lambda s: s["nr"]), "tabellen": list(zip(namen, tabellen)),
+            "endstand": endstand if any(n not in ("–", "") for _, n in endstand) else []}
+
+
+def _tabelle_html(name, zeilen):
+    e = lambda s: html.escape(s, quote=True)
+    wir = ' class="tm-wir"'
+    koerper = "".join(
+        f'<tr{wir if ist_sch(tm) else ""}><td>{e(pl)}</td><td>{e(tm)}</td><td>{e(sp)}</td>'
+        f'<td>{e(to)}</td><td><b>{e(pk)}</b></td></tr>' for pl, tm, sp, to, pk in zeilen)
+    return (f'<div class="tm-gruppe"><h3>{e(name)}</h3><table class="tm-tabelle"><thead><tr><th>Pl</th>'
+            f'<th>Mannschaft</th><th>Sp</th><th>Tore</th><th>Pkt</th></tr></thead><tbody>{koerper}</tbody></table></div>')
+
+
 def eigene_seite(vorlage, t):
     """Turnierseite aus inhalte/turniere.json: Teilnehmer bzw. Gruppen, Spielplan und Ergebnisse (sobald eingetragen)."""
     e = lambda s: html.escape(s, quote=True)
@@ -226,4 +326,20 @@ def eigene_seite(vorlage, t):
     plan = [{"zeit": s["zeit"], "wettbewerb": s.get("runde", ""), "heim": s["heim"], "gast": s["gast"],
              "tore": tuple(s["tore"]) if s.get("tore") else None, "spiel": ""} for s in t.get("spiele") or []]
     plan.sort(key=lambda s: s["zeit"])
+    if t.get("meinturnierplan"):
+        try:
+            m = meinturnierplan(t["meinturnierplan"])
+        except Exception as fehler:
+            print(f"  meinturnierplan {t['name']}: {fehler}")
+            m = None
+        if m and m["spiele"]:
+            plan = [{"zeit": s["zeit"], "wettbewerb": s["runde"], "heim": s["heim"], "gast": s["gast"],
+                     "tore": s["tore"], "spiel": ""} for s in m["spiele"]]
+            teile = []
+            if m["endstand"]:
+                wir = ' class="tm-wir"'
+                punkte = "".join(f'<li{wir if ist_sch(n) else ""}>{e(p)}. {e(n)}</li>' for p, n in m["endstand"])
+                teile.append(f'<div class="tm-gruppe"><h3>Endplatzierung</h3><ul>{punkte}</ul></div>')
+            teile += [_tabelle_html(n, zeilen) for n, zeilen in m["tabellen"]]
+            extra = f'<section class="tm-gruppen" aria-label="Tabellen">{"".join(teile)}</section>\n'
     return seite(vorlage, z, plan, True, extra)
