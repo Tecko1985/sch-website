@@ -608,3 +608,7 @@ html.gl-offen{overflow:hidden}
 .tm-tabelle td{padding:8px 4px;border-bottom:1px solid #dce1e9}
 .tm-tabelle th:nth-child(n+3),.tm-tabelle td:nth-child(n+3){text-align:center;width:3.2em}
 .tm-tabelle tr.tm-wir td{font-weight:700;background:#eaf0f7}
+
+/* Turnier-Schriftzug statt Text-Überschrift im Kopfbild (z. B. Leitec® Cup) */
+.sp-held h1.sp-schriftzug{margin-top:14px;line-height:0}
+.sp-held h1.sp-schriftzug img{display:block;width:min(680px,100%);height:auto}
