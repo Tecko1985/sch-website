@@ -1,4 +1,4 @@
-// Filter auf der Termine-Seite: Alle / Herren / Nachwuchs / Heimspiele
+// Filter auf der Termine-Seite und „Alle Spiele“; Vorauswahl über den Anker (z. B. spiele.html#nachwuchs)
 (function () {
   var knoepfe = document.querySelectorAll('.tm-filter button');
   var tage = document.querySelectorAll('.tm-tag');
@@ -23,4 +23,10 @@
       zeige(k.getAttribute('data-filter'));
     });
   });
+  function nachAnker() {
+    var anker = location.hash.slice(1);
+    knoepfe.forEach(function (k) { if (anker && k.getAttribute('data-filter') === anker) k.click(); });
+  }
+  nachAnker();
+  window.addEventListener('hashchange', nachAnker);
 })();

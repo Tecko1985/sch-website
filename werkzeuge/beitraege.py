@@ -28,6 +28,7 @@ import spielbericht  # noqa: E402  Spielbericht-Seiten im Aufbau von spielberich
 import spieltag  # noqa: E402
 import spiele  # noqa: E402  „Aktuelle Spiele“ auf der Startseite
 import spielvorschau  # noqa: E402  Spielinfo-Seiten für kommende Spiele
+import termine  # noqa: E402  Seite „Alle Spiele“ aus der Termine-Seite
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VORLAGE = "seiten/beitrag-serie-haelt-weiter.html"
@@ -713,6 +714,7 @@ def main():
     spielvorschau.verlinke_mannschaftsseiten(ziel, spielinfo)  # „Nächste Spiele“ -> eigene Spielinfo-Seiten
     n = spielvorschau.verlinke_termine(ziel, spielinfo)  # Termine-Seite: „Zum Spiel“ -> eigene Seite
     print(f"Termine: {n} Spiele auf die eigene Spielseite verlinkt.")
+    print(f"Alle Spiele: {termine.alle_spiele_seite(ziel)} Fußballspiele auf seiten/spiele.html.")
     open(p, "w", encoding="utf-8").write(spiele.verlinke_berichte(start, sichtbar))
     print(f"{len(beitraege)} Redaktionsbeiträge eingebaut, {len(liste)} Beiträge in der Liste.")
     # SCHeimat-Zeichen in Galerie- und Beitragsbilder setzen, wo es noch fehlt (nur im Ausgabeordner; nie in ein

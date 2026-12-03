@@ -87,7 +87,7 @@ def alte_bezeichnungen(seite):
 
 def bezeichnung(z, sch_name, nach_team):
     tid = team_id(z["heim_url"] if ist_sch(z["heim"]) else z["gast_url"])
-    if tid in nach_team:
+    if tid and tid in nach_team:
         return nach_team[tid]
     zweite = sch_name.rstrip().endswith(" II")
     if z["klasse"].startswith("Herren"):
@@ -333,8 +333,8 @@ def baue(heute=None):
     # Mannschaft (fussball.de team-id) -> Bezeichnung, gelernt aus Spielen, die schon auf der Seite stehen
     nach_team = {}
     for z in zeilen:
-        b = bekannt.get(spiel_id(z["spiel"]))
-        if b:
+        b = bekannt.get(spiel_id(z["spiel"])) if spiel_id(z["spiel"]) else None  # ohne Spiel-Link nichts lernen
+        if b and not b.startswith(("Wandern", "Dart", "Verein")):
             url = z["heim_url"] if ist_sch(z["heim"]) else z["gast_url"]
             nach_team.setdefault(team_id(url), b)
     spiele = []
@@ -424,6 +424,62 @@ def baue(heute=None):
         open(os.environ["TERMINE_BERICHT"], "w", encoding="utf-8").write(
             f"Termine abgeglichen: {bericht[0]}\n\n" + "\n".join(bericht[1:40]) + "\n")
     return spiele
+
+
+# ---------------------------------------------------------------- Seite „Alle Spiele“ (seiten/spiele.html)
+SPIELE_TEXT = ("Alle Fußballspiele unserer Mannschaften bis Saisonende, von der 1. Mannschaft über die 2. Mannschaft "
+               "bis zum gesamten Nachwuchs. Grundlage ist der Vereinsspielplan auf fussball.de; einzelne Spiele sind "
+               "dort noch nicht vom Staffelleiter freigegeben. Turniere im Nachwuchs stehen mit dem ersten Spiel da. "
+               "Wanderungen, Dart und Vereinstermine findest du unter <a href=\"termine.html\">Termine</a>.")
+SPIELE_FILTER = ('<div class="tm-filter" role="group" aria-label="Spiele filtern">'
+                 '<button type="button" aria-pressed="true" data-filter="alle">Alle</button>'
+                 '<button type="button" aria-pressed="false" data-filter="erste">1. Mannschaft</button>'
+                 '<button type="button" aria-pressed="false" data-filter="zweite">2. Mannschaft</button>'
+                 '<button type="button" aria-pressed="false" data-filter="nachwuchs">Nachwuchs</button>'
+                 '<button type="button" aria-pressed="false" data-filter="heim">Heimspiele</button></div>')
+
+
+def alle_spiele_seite(ordner):
+    """Aus der (gebauten) Termine-Seite die Seite „Alle Spiele“ machen: nur Fußball (1. und 2. Mannschaft,
+    Nachwuchs), ohne Wandern, Dart und Vereinstermine. Ziel von „Alle Spiele“ auf der Startseite."""
+    quelle = os.path.join(ordner, "seiten", "termine.html")
+    if not os.path.exists(quelle):
+        return 0
+    t = open(quelle, encoding="utf-8").read()
+    a = t.find('<section class="tm-tag"')
+    b = t.find('<p class="tm-leer"')
+    if a < 0 or b < 0:
+        return 0
+    zahl = 0
+
+    def tag(m):
+        nonlocal zahl
+        lis = []
+        for li in re.findall(r'<li class="tm-spiel[^"]*">.*?</li>', m.group(2), re.S):
+            klassen = re.match(r'<li class="([^"]*)"', li).group(1).split()
+            if "herren" not in klassen and "nachwuchs" not in klassen:
+                continue
+            label = re.search(r'<span class="tm-team"><b>([^<]*)</b>', li)
+            if "herren" in klassen:
+                klassen.append("zweite" if label and label.group(1).startswith("2.") else "erste")
+            lis.append(re.sub(r'<li class="[^"]*">', f'<li class="{" ".join(klassen)}">', li, count=1))
+        zahl += len(lis)
+        return (m.group(1) + "\n".join(lis) + "\n</ul></section>\n") if lis else ""
+
+    liste = re.sub(r'(<section class="tm-tag"[^>]*><h2>.*?</h2><ul class="tm-liste">\n?)(.*?)</ul></section>\n?',
+                   tag, t[a:b], flags=re.S)
+    s = t[:a] + liste + t[b:]
+    s = s.replace("<title>Termine · ", "<title>Alle Spiele · ")
+    s = s.replace('content="Termine · ', 'content="Alle Spiele · ')
+    s = re.sub(r'(<meta (?:name|property)="(?:og:)?description" content=")[^"]*"',
+               lambda m: m.group(1) + "Alle Fußballspiele unserer Mannschaften bis Saisonende, von der 1. Mannschaft bis zum gesamten Nachwuchs.\"", s)
+    s = s.replace("seiten/termine.html\"", "seiten/spiele.html\"")
+    s = s.replace('<a href="termine.html" aria-current="page">', '<a href="termine.html">')
+    s = s.replace("<span>Spielplan</span><h1>Termine</h1>", "<span>Fußball</span><h1>Alle Spiele</h1>")
+    s = re.sub(r'(<article class="sp-inhalt">\s*)<p>.*?</p>', lambda m: m.group(1) + f"<p>{SPIELE_TEXT}</p>", s, count=1, flags=re.S)
+    s = re.sub(r'<div class="tm-filter".*?</div>', SPIELE_FILTER, s, count=1, flags=re.S)
+    open(os.path.join(ordner, "seiten", "spiele.html"), "w", encoding="utf-8").write(s)
+    return zahl
 
 
 if __name__ == "__main__":
