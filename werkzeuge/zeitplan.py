@@ -4,7 +4,8 @@ GitHubs zeitgesteuerte Abläufe (cron) starten oft stark verspätet oder gar nic
 Wächter selbst bis zum nächsten Termin und stößt dann den passenden Ablauf an:
 - 25 Minuten vor einem geplanten Redaktionsbeitrag -> "Seite bauen" (Vorab-Bau; der Beitrag schaltet sich
   zur Sekunde selbst frei) und zum Termin noch einmal -> "Seite bauen"
-- SCH-Spiel beginnt in 45 Minuten (alle Mannschaften) -> "Live-Ticker" (wartet selbst auf den FuPa-Ticker)
+- SCH-Spiel beginnt in 45 Minuten (alle Mannschaften) -> "Live-Ticker" (wartet selbst auf den FuPa-Ticker);
+  eigene Turniere (inhalte/turniere.json) zu Beginn und stündlich bis 19 Uhr
 - alle 2 Stunden von 6 bis 22 Uhr -> "Termine abgleichen" (Termine-Seite mit fussball.de, Spielkarten der
   Startseite mit FuPa, damit verlegte Anstoßzeiten schnell überall stimmen)
 
@@ -88,15 +89,36 @@ def geplante_termine():
     return aus
 
 
+def _turniere():
+    try:
+        return json.load(open(os.path.join(REPO, "inhalte", "turniere.json"), encoding="utf-8"))
+    except (OSError, ValueError):
+        return []
+
+
+def turnier_anstoesse():
+    """Eigene Turniere mit meinturnierplan-Link: „Live-Ticker“ (Leiste auf der Startseite) zu Beginn und danach
+    stündlich bis 19:00 Uhr anstoßen. Läuft er schon, passiert nichts; endet er nach 5 Stunden, startet er so neu."""
+    aus = []
+    for t in _turniere():
+        if not t.get("meinturnierplan"):
+            continue
+        try:
+            x = datetime.datetime.strptime(f"{t['datum']} {t['zeit']}", "%Y-%m-%d %H:%M").replace(tzinfo=BERLIN)
+        except (KeyError, ValueError):
+            continue
+        ende = x.replace(hour=19, minute=0)
+        while x <= ende:
+            aus.append(x)
+            x += datetime.timedelta(hours=1)
+    return aus
+
+
 def turniertage():
     """Eigene Turniere (inhalte/turniere.json): an diesen Tagen alle 20 Minuten abgleichen, damit Ergebnisse und
     Tabellen von meinturnierplan.de schnell auf den Turnierseiten stehen (ab 30 Minuten vor Beginn bis 19:00 Uhr)."""
-    try:
-        liste = json.load(open(os.path.join(REPO, "inhalte", "turniere.json"), encoding="utf-8"))
-    except (OSError, ValueError):
-        return []
     aus = []
-    for t in liste:
+    for t in _turniere():
         try:
             beginn = datetime.datetime.strptime(f"{t['datum']} {t['zeit']}", "%Y-%m-%d %H:%M").replace(tzinfo=BERLIN)
         except (KeyError, ValueError):
@@ -132,7 +154,7 @@ def main():
     # Schon fällig, aber noch nicht online (z. B. während eines Neustarts verpasst)?
     if geplant.faellige():
         starte("seite.yml")
-    spiel_zeiten = anstoesse()
+    spiel_zeiten = sorted(set(anstoesse() + turnier_anstoesse()))
     if any(a - VORLAUF <= jetzt() <= a + SPIELFENSTER for a in spiel_zeiten) and not laeuft("live.yml"):
         starte("live.yml")
     erledigt = set()

@@ -2,6 +2,7 @@
 // ticker.json auf den Branch "live" gelegt). Der Browser fragt nur bei GitHub an, nie bei FuPa.
 // Startseite: <div id="sch-live">  ->  Live-Leiste mit Spielstand und Link zum Ticker
 // seiten/live.html: <div id="sch-live-seite"> -> kompletter Ticker
+// Eigene Turniere (sp.turnier, Daten von meinturnierplan.de) stehen nur in der Leiste und führen zur Turnierseite.
 (function () {
   var skript = document.currentScript;
   var basis = (skript && skript.getAttribute('data-basis')) || '';
@@ -41,6 +42,7 @@
     return sp.tore && sp.tore[0] != null && sp.tore[1] != null ? sp.tore[0] + ':' + sp.tore[1] : '–:–';
   }
   function zustand(sp) {
+    if (sp.status === 'live' && sp.turnier) return '<span class="lv-punkt" aria-hidden="true"></span>Live · Turnier';
     if (sp.status === 'live') return '<span class="lv-punkt" aria-hidden="true"></span>Live' + (sp.minute ? ' · ' + esc(sp.minute) + '\'' : '');
     if (sp.status === 'ende') return 'Abpfiff';
     return 'Anpfiff ' + esc(uhr(sp.anstoss)) + ' Uhr';
@@ -52,6 +54,7 @@
     var jetzt = Date.now(), stand_ = new Date(d.aktualisiert).getTime();
     return d.spiele.filter(function (sp) {
       var a = new Date(sp.anstoss).getTime();
+      if (sp.turnier) return jetzt - stand_ < 30 * 60000; // Turnier: auch zwischen den Spielen (letztes Ergebnis)
       if (sp.status === 'live') return jetzt - stand_ < 30 * 60000;
       if (sp.status === 'vor') return a - jetzt < 60 * 60000 && jetzt - a < 150 * 60000;
       return false;
@@ -62,7 +65,7 @@
     if (!d || !d.spiele) return [];
     var heute = new Date().toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' });
     return d.spiele.filter(function (sp) {
-      return sp.status === 'ende' && new Date(sp.anstoss).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' }) === heute;
+      return !sp.turnier && sp.status === 'ende' && new Date(sp.anstoss).toLocaleDateString('de-DE', { timeZone: 'Europe/Berlin' }) === heute;
     });
   }
 
@@ -79,6 +82,7 @@
   }
   function zeigeKarten(d) {
     relevant(d).concat(heuteVorbei(d)).forEach(function (sp) {
+      if (sp.turnier) return;
       var k = karte(sp.slug);
       if (!k) return;
       var ergebnis = k.querySelector('.sch-result'), link = k.querySelector('.sch-matchlink');
@@ -111,16 +115,18 @@
     var liste = relevant(d);
     if (!liste.length) { leiste.hidden = true; return false; }
     leiste.innerHTML = '<div class="lv-leiste-innen">' + liste.map(function (sp) {
-      return '<a class="lv-spiel lv-' + sp.status + '" href="' + basis + 'seiten/live.html#' + esc(sp.slug) + '">' +
+      var ziel = sp.turnier ? basis + sp.link : basis + 'seiten/live.html#' + sp.slug;
+      var runde = sp.turnier && sp.wettbewerb && !/^Gruppe/.test(sp.wettbewerb) ? ' · ' + sp.wettbewerb : '';
+      return '<a class="lv-spiel lv-' + sp.status + '" href="' + esc(ziel) + '">' +
         '<span class="lv-zustand">' + zustand(sp) + '</span>' +
-        '<span class="lv-wer"><small>' + esc(sp.mannschaft) + '</small>' +
-        '<span class="lv-paar">' + wappen(sp.heim) + '<b>' + esc(sp.heim.kurz) + '</b>' +
+        '<span class="lv-wer"><small>' + esc(sp.mannschaft + runde) + '</small>' +
+        '<span class="lv-paar">' + wappen(sp.heim) + '<b' + (sp.heim.sch ? ' class="lv-wir"' : '') + '>' + esc(sp.heim.kurz) + '</b>' +
         '<strong class="lv-stand" aria-live="polite">' + stand(sp) + '</strong>' +
-        '<b>' + esc(sp.gast.kurz) + '</b>' + wappen(sp.gast) + '</span></span>' +
-        '<span class="lv-mehr">Zum Liveticker <span aria-hidden="true">→</span></span></a>';
+        '<b' + (sp.gast.sch ? ' class="lv-wir"' : '') + '>' + esc(sp.gast.kurz) + '</b>' + wappen(sp.gast) + '</span></span>' +
+        '<span class="lv-mehr">' + (sp.turnier ? 'Zum Turnier' : 'Zum Liveticker') + ' <span aria-hidden="true">→</span></span></a>';
     }).join('') + '</div>';
     leiste.hidden = false;
-    return liste.some(function (sp) { return sp.status !== 'ende'; });
+    return liste.some(function (sp) { return sp.turnier ? !sp.fertig : sp.status !== 'ende'; });
   }
 
   // ---------------------------------------------------------------- Live-Seite
@@ -189,10 +195,10 @@
   }
 
   function zeigeSeite(d) {
-    var alle = relevant(d);
+    var alle = relevant(d).filter(function (sp) { return !sp.turnier; });
     if (d && d.spiele) {
       // Ein abgepfiffenes Spiel bleibt erreichbar, wenn jemand direkt darauf verlinkt (z. B. von der Spielkarte)
-      alle = alle.concat(d.spiele.filter(function (sp) { return sp.slug === gewaehlt && alle.indexOf(sp) < 0; }));
+      alle = alle.concat(d.spiele.filter(function (sp) { return !sp.turnier && sp.slug === gewaehlt && alle.indexOf(sp) < 0; }));
     }
     if (!alle.length) {
       seite.innerHTML = '<div class="lv-leer"><h2 class="stitel">Gerade läuft kein Spiel mit Liveticker</h2>' +

@@ -6,10 +6,15 @@
   python3 werkzeuge/live.py probe     -> schreibt ticker.json einmal nach stdout (zum Testen, ohne Push)
 
 Die Website (live.js: Startseite und seiten/live.html) liest ticker.json über GitHub, nicht bei FuPa.
+
+Eigene Turniere (inhalte/turniere.json mit meinturnierplan-Link, z. B. Lärz & Weiß Cup) kommen ebenfalls in
+ticker.json: je SCH-Mannschaft das laufende, das nächste oder das letzte Spiel ("turnier": true, "link" zur
+Turnierseite). Sie erscheinen nur in der Live-Leiste der Startseite, nicht auf seiten/live.html.
 """
 import datetime
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -21,12 +26,20 @@ import spiele  # noqa: E402
 import spielbericht  # noqa: E402
 import spielerbilder  # noqa: E402
 import spielvorschau  # noqa: E402
+import turniere  # noqa: E402
 
 VORLAUF = datetime.timedelta(minutes=45)      # so lange vor Anpfiff geht es los
 SPIELDAUER = datetime.timedelta(minutes=180)  # danach gilt ein Spiel ohne FuPa-Ende als vorbei
 NACHLAUF = datetime.timedelta(minutes=15)     # so lange nach Abpfiff läuft der Ablauf weiter
 HOECHSTENS = datetime.timedelta(hours=5)
 TAKT = 60  # Sekunden
+TURNIER_TAKT = datetime.timedelta(minutes=2)  # meinturnierplan höchstens so oft abfragen
+
+try:
+    from zoneinfo import ZoneInfo
+    BERLIN = ZoneInfo("Europe/Berlin")
+except Exception:  # pragma: no cover
+    BERLIN = datetime.timezone(datetime.timedelta(hours=1))
 
 
 def jetzt():
@@ -154,8 +167,120 @@ def daten(liste):
                 spiele_.append(x)
         except Exception as fehler:
             print(f"  {slug}: {fehler}", file=sys.stderr)
+    try:
+        spiele_ += turnier_daten()
+    except Exception as fehler:
+        print(f"  Turniere: {fehler}", file=sys.stderr)
     spiele_.sort(key=lambda s: (s["status"] != "live", s["mannschaft"] != "1. Mannschaft", s["anstoss"] or ""))
     return {"aktualisiert": jetzt().isoformat(timespec="seconds"), "spiele": spiele_}
+
+
+# ---------------------------------------------------------------- eigene Turniere (meinturnierplan.de)
+def _beginn(t, zeit=None):
+    return datetime.datetime.strptime(f"{t['datum']} {zeit or t['zeit']}", "%Y-%m-%d %H:%M").replace(tzinfo=BERLIN)
+
+
+def turniere_heute():
+    """Eigene Turniere mit meinturnierplan-Link, die gerade anstehen oder laufen (ab 45 Min. vor Beginn bis 19:30 Uhr)."""
+    t = jetzt()
+    aus = []
+    for x in turniere.eigene_turniere(os.path.join(spiele.REPO, "inhalte", "turniere.json")):
+        if not x.get("meinturnierplan"):
+            continue
+        try:
+            b = _beginn(x)
+        except (KeyError, ValueError):
+            continue
+        if b - VORLAUF <= t <= b.replace(hour=19, minute=30):
+            aus.append(x)
+    return aus
+
+
+def _sch_kurz(name):
+    """„1. SCH - Team schwarz“ -> „SCH schwarz“, „1. SC 1911 Heiligenstadt U17“ -> „SCH U17“, „1. SCH U10 weiß“ -> „SCH weiß“."""
+    rest = re.sub(r"^(1\.\s*SCH|1\.\s*SC 1911 Heiligenstadt)\s*-?\s*", "", name).strip()
+    rest = re.sub(r"^Team\s+", "", rest)
+    worte = rest.split()
+    if len(worte) > 1 and re.fullmatch(r"U\d+", worte[0]):
+        worte = worte[1:]
+    return ("SCH " + " ".join(worte)).strip()
+
+
+def _turnier_team(name):
+    sch = turniere.ist_sch(name)
+    return {"name": name, "kurz": _sch_kurz(name) if sch else name, "sch": sch,
+            "wappen": spielbericht.SCH_WAPPEN if sch else spielbericht.LEER_WAPPEN}
+
+
+def turnier_lage(t, plan, nun=None):
+    """Je SCH-Mannschaft eines Turniers ein Eintrag für ticker.json: laufendes Spiel, sonst das nächste (bis 60 Min.
+    vorher), sonst das letzte Ergebnis, sonst das nächste. "fertig": keine Spiele mehr für sie und auch keine
+    K.-o.-Spiele mit noch offenen Paarungen."""
+    nun = nun or jetzt()
+    dauer = datetime.timedelta(minutes=int(t.get("spielzeit") or 10) + 2)
+    teams = {z[1] for _, zeilen in plan.get("tabellen") or [] for z in zeilen}
+    spiele_ = []
+    for s in plan.get("spiele") or []:
+        try:
+            a = _beginn(t, s["zeit"])
+        except (KeyError, ValueError):
+            continue
+        status = "vor" if nun < a else "live" if nun < a + dauer else "ende"
+        spiele_.append((a, status, s))
+    offen = any(st == "vor" and teams and not ({s["heim"], s["gast"]} <= teams) for _, st, s in spiele_)
+    link = "seiten/" + turniere.dateiname({"datum": t["datum"], "label": t["label"]})
+    aus, gezeigt = [], set()
+    for wir in sorted({n for _, _, s in spiele_ for n in (s["heim"], s["gast"]) if turniere.ist_sch(n)}):
+        eigene = [x for x in spiele_ if wir in (x[2]["heim"], x[2]["gast"])]
+        live = [x for x in eigene if x[1] == "live"]
+        vor = [x for x in eigene if x[1] == "vor"]
+        ende = [x for x in eigene if x[1] == "ende"]
+        if live:
+            a, st, s = live[0]
+        elif vor and vor[0][0] - nun <= datetime.timedelta(minutes=60):
+            a, st, s = vor[0]
+        elif ende:
+            a, st, s = ende[-1]
+        else:
+            a, st, s = vor[0]
+        if s["nr"] in gezeigt:  # SCH gegen SCH: das Spiel nur einmal zeigen
+            continue
+        gezeigt.add(s["nr"])
+        heim, gast = _turnier_team(s["heim"]), _turnier_team(s["gast"])
+        aus.append({
+            "slug": f"turnier-{t['datum']}-" + re.sub(r"[^a-z0-9]+", "-", wir.lower()).strip("-"),
+            "turnier": True, "link": link, "fertig": not vor and not offen,
+            "mannschaft": f"{t['label']} · {t['name'].split(' – ')[0]}", "wettbewerb": s.get("runde") or "",
+            "anstoss": a.isoformat(), "status": st, "minute": "",
+            "heim": heim, "gast": gast, "tore": list(s["tore"]) if s.get("tore") else [None, None],
+            "ereignisse": [],
+        })
+    return aus
+
+
+_PLAENE = {}  # meinturnierplan-Link -> (Zeitpunkt, Plan)
+
+
+def turnier_daten():
+    aus = []
+    for t in turniere_heute():
+        url = t["meinturnierplan"]
+        zeit, plan = _PLAENE.get(url, (None, None))
+        if zeit is None or jetzt() - zeit > TURNIER_TAKT:
+            try:
+                plan = turniere.meinturnierplan(url)
+            except Exception as fehler:
+                print(f"  {url}: {fehler}", file=sys.stderr)
+            _PLAENE[url] = (jetzt(), plan)
+        if plan:
+            aus += turnier_lage(t, plan)
+    return aus
+
+
+def vorbei(s):
+    if s.get("turnier"):
+        return s.get("fertig", False)
+    return s["status"] == "ende" or bool(s["anstoss"]) and jetzt() > anpfiff({"kickoff": s["anstoss"]}) + SPIELDAUER
 
 
 def veroeffentlichen(inhalt):
@@ -181,7 +306,7 @@ def laufen():
             except Exception as fehler:
                 print(f"Spielliste nicht geladen: {fehler}", file=sys.stderr)
             zuletzt = jetzt()
-        if not liste:
+        if not liste and not turniere_heute():
             print("Kein Spiel.")
             break
         inhalt = daten(liste)
@@ -197,8 +322,7 @@ def laufen():
                 print(jetzt().strftime("%H:%M:%S"), " · ".join(f'{s["mannschaft"]} {s["status"]} {s["tore"]}' for s in inhalt["spiele"]))
             except subprocess.CalledProcessError as fehler:
                 print(f"Push fehlgeschlagen: {fehler}", file=sys.stderr)
-        alle_aus = all(s["status"] == "ende" for s in inhalt["spiele"]) or all(
-            jetzt() > anpfiff({"kickoff": s["anstoss"]}) + SPIELDAUER for s in inhalt["spiele"] if s["anstoss"])
+        alle_aus = all(vorbei(s) for s in inhalt["spiele"])
         if alle_aus:
             ende_seit = ende_seit or jetzt()
             if jetzt() - ende_seit > NACHLAUF:
@@ -214,10 +338,11 @@ def main():
     if art == "pruefen":
         # Auch ohne (schon reservierten) FuPa-Ticker: laufen() wartet, bis einer kommt oder das Spiel vorbei ist
         liste = anstehende()
-        print("Anstehend:", liste or "nichts")
+        turn = [f"{t['label']} {t['name']}" for t in turniere_heute()]
+        print("Anstehend:", liste or "nichts", "· Turniere:", turn or "keine")
         if os.environ.get("GITHUB_OUTPUT"):
             with open(os.environ["GITHUB_OUTPUT"], "a") as f:
-                f.write(f"aktiv={'1' if liste else '0'}\n")
+                f.write(f"aktiv={'1' if liste or turn else '0'}\n")
     elif art == "laufen":
         laufen()
     else:

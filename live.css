@@ -16,6 +16,7 @@
 @keyframes lv-puls{70%{box-shadow:0 0 0 9px #e0322a00}100%{box-shadow:0 0 0 0 #e0322a00}}
 @media (prefers-reduced-motion:reduce){.lv-punkt{animation:none}}
 .lv-wer{display:grid;gap:2px;min-width:0}
+.lv-paar b.lv-wir{flex:none}  /* SCH-Name nie kürzen, lange Gegnernamen (Turniere) schon */
 .lv-wer small{font-size:12px;color:var(--lv-hell);text-transform:uppercase;letter-spacing:.6px}
 .lv-paar{display:flex;align-items:center;gap:10px;min-width:0}
 .lv-paar img{width:32px;height:32px;object-fit:contain;flex:none}
