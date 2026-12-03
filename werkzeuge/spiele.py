@@ -35,9 +35,10 @@ REITER = {
     "sch-fixtures-reserve": {"teams": ["m2"], "zurueck": 3, "vor": 3},
     "sch-fixtures-youth": {"teams": ["u19-1", "u17-1", "u17-2", "u15-1", "u13-1", "u12-2", "u11-2"], "zurueck": 5, "vor": 5},
 }
-# Nachwuchs: Bezeichnung auf der Karte und ob es eine zweite Mannschaft ist
+# Nachwuchs: Bezeichnung auf der Karte (wie auf der Termine-Seite) und ob es eine zweite Mannschaft ist.
+# FuPa „u12-2“ ist auf fussball.de die zweite D-Jugend („U13 II“).
 JUGEND = {"u19-1": ("U19", False), "u17-1": ("U17", False), "u17-2": ("U16", True), "u15-1": ("U15", False),
-          "u13-1": ("U13", False), "u12-2": ("U12", True), "u11-2": ("U11 II", True)}
+          "u13-1": ("U13", False), "u12-2": ("U13 II", True), "u11-2": ("U11 II", True)}
 VORSILBEN = {"fc", "sv", "tsv", "fsv", "sg", "bsv", "jfc", "jsg", "spvgg", "sc", "vfb", "vfl", "ssv", "jfv", "1.", "e.v."}
 
 
@@ -88,6 +89,8 @@ def team_html(name, ist_sch, kurz, wappen=None):
 
 def karte(sp, bekannt):
     """sp: dict mit kickoff, meta, heim, gast, heim_sch, tore (h, g) oder None, href, bericht"""
+    if sp.get("turnier"):
+        return turnier_karte(sp)
     # data-spiel = FuPa-Spiel: daran hängt live.js während des Spiels den Live-Stand und den Ticker-Link
     spiel_attr = f' data-spiel="{html.escape(sp["slug"])}"' if sp.get("slug") else ""
     if sp["tore"]:
@@ -107,6 +110,115 @@ def karte(sp, bekannt):
             f'<time datetime="{sp["kickoff"]}">{zeit(sp["kickoff"])}</time>'
             f'<span class="sch-gamepair">{heim}<strong class="sch-result">{stand}</strong>{gast}</span>'
             f'<span class="sch-matchlink">{link} <span aria-hidden="true">→</span></span></a>')
+
+
+POKAL_SVG = ('<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" '
+             'stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z'
+             'M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/></svg>')
+
+
+def kurzer_ort(ort):
+    """„Halle, Salza-Halle Bad Langensalza, Hannoversche Str. 1, 99947 Bad Langensalza“ -> „Salza-Halle Bad Langensalza“."""
+    teile = [x.strip() for x in ort.split(",") if x.strip()]
+    if len(teile) >= 2 and teile[0] in ("Halle", "Rasenplatz", "Kunstrasenplatz", "Hartplatz", "Kleinfeld"):
+        teile = teile[1:]
+    if not teile:
+        return ""
+    name = teile[0]
+    stadt = re.sub(r"^\d{5}\s+", "", teile[-1]) if len(teile) > 1 else ""
+    if stadt and stadt.split("/")[0].split()[0] not in name:
+        name += f", {stadt}"
+    return name
+
+
+def turnier_karte(sp):
+    """Nachwuchsturnier (Hallenturnier, Futsal-Spieltag) als eine Karte: Name, Ort, erstes Spiel."""
+    e = html.escape
+    ort = kurzer_ort(sp["ort"])
+    return (f'<a class="sch-game sch-upcoming sch-turnier" href="{e(sp["href"])}">'
+            f'<span class="sch-matchmeta">{e(sp["meta"])}</span>'
+            f'<time datetime="{sp["kickoff"]}">{zeit(sp["kickoff"])}</time>'
+            f'<span class="sch-gamepair">{team_html(sp["sch_name"], True, "SCH")}<strong class="sch-result">–</strong>'
+            f'<span class="sch-matchteam"><span class="sch-teammark sch-pokalmark" aria-hidden="true">{POKAL_SVG}</span>'
+            f'<b>Turnier</b><span class="sch-teamname">{e(sp["name"])}</span></span></span>'
+            + (f'<span class="sch-turnierort">{e(ort)}</span>' if ort else "")
+            + f'<span class="sch-matchlink">Zum Turnier <span aria-hidden="true">→</span></span></a>')
+
+
+TERMINSEITE = os.path.join(REPO, "seiten", "termine.html")
+MONATE = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"]
+
+
+def kickoff_iso(datum, uhr):
+    import zoneinfo
+    d = datetime.datetime.fromisoformat(f"{datum}T{uhr}:00").replace(tzinfo=zoneinfo.ZoneInfo("Europe/Berlin"))
+    return d.isoformat()
+
+
+def nachwuchs_termine(heute, pfad=TERMINSEITE):
+    """Kommende Nachwuchsspiele von der Termine-Seite (Grundlage fussball.de, mit Freundschafts-, Pokal- und
+    Futsalspielen; Turniere schon zu einem Eintrag zusammengefasst). Abgesetzte Spiele fehlen."""
+    if not os.path.exists(pfad):
+        return []
+    t = open(pfad, encoding="utf-8").read()
+    aus = []
+    for tag, inhalt in re.findall(r'<section class="tm-tag" aria-label="([^"]*)">(.*?)</section>', t, re.S):
+        m = re.match(r"\w+, (\d+)\. (\w+) (\d{4})", tag)
+        if not m or m.group(2) not in MONATE:
+            continue
+        datum = f"{m.group(3)}-{MONATE.index(m.group(2)) + 1:02d}-{int(m.group(1)):02d}"
+        if datum < heute:
+            continue
+        for klasse, li in re.findall(r'<li class="tm-spiel ([^"]*)">(.*?)</li>', inhalt, re.S):
+            k = klasse.split()
+            if "nachwuchs" not in k or "abgesetzt" in k:
+                continue
+            uhr = re.search(r'<span class="tm-zeit">(\d{2}:\d{2})</span>', li)
+            team = re.search(r'<span class="tm-team"><b>([^<]*)</b><small>([^<]*)</small>', li)
+            namen = re.findall(r"<span>([^<]*)</span>", re.search(r'<span class="tm-gegner">(.*?)</span></span>', li).group(1) + "</span>")
+            ort = re.search(r'<small class="tm-platz">([^<]*)</small>', li)
+            link = re.search(r'<a href="([^"]*)"', li)
+            if not uhr or not team:
+                continue
+            u = html.unescape
+            aus.append({"datum": datum, "zeit": uhr.group(1), "label": u(team.group(1)), "wettbewerb": u(team.group(2)),
+                        "namen": [u(n) for n in namen], "ort": u(ort.group(1)) if ort else "",
+                        "link": u(link.group(1)) if link else "", "turnier": "turnier" in k})
+    return aus
+
+
+def nachwuchs_kommend(termine, fupa_kommend, anzahl):
+    """Die nächsten Nachwuchsspiele für die Startseite. Spiele, die FuPa auch kennt (gleicher Tag, gleiche
+    Uhrzeit, gleicher Gegner), behalten die FuPa-Karte (Wappen, Live-Stand, eigene Spielinfo-Seite)."""
+    karten = []
+    for r in termine[:anzahl]:
+        zweite = r["label"].endswith(" II")
+        sch_name = "1. SC Heiligenstadt" + (" II" if zweite else "")
+        kickoff = kickoff_iso(r["datum"], r["zeit"])
+        if r["turnier"]:
+            karten.append({"turnier": True, "kickoff": kickoff, "meta": f'{r["label"]} · {r["namen"][0] if r["namen"] else "Turnier"}',
+                           "name": r["namen"][0] if r["namen"] else "Turnier", "ort": r["ort"], "href": r["link"],
+                           "sch_name": sch_name, "slug": ""})
+            continue
+        heim, gast = (r["namen"] + ["", ""])[:2]
+        heim_sch = "Heiligenstadt" in heim and "SC 1911" in heim
+        gegner = gast if heim_sch else heim
+        passend = [k for k in fupa_kommend if k["kickoff"][:16] == kickoff[:16]
+                   and (_worte(gegner) & (_worte(k["gast"]) | _worte(k["heim"])))]
+        if passend:
+            k = dict(passend[0])
+            k["meta"] = f'{r["label"]} · {k["meta"].split(" · ", 1)[-1]}'
+            karten.append(k)
+            continue
+        if heim_sch:
+            heim = sch_name
+        else:
+            gast = sch_name
+        wappen = NAMEN.get(gegner)
+        karten.append({"kickoff": kickoff, "meta": f'{r["label"]} · {r["wettbewerb"]}', "heim": heim, "gast": gast,
+                       "heim_sch": heim_sch, "tore": None, "href": r["link"] or "seiten/termine.html", "bericht": False,
+                       "slug": "", "wappen": f"{WAPPEN_ORDNER}/{wappen}" if wappen else None})
+    return karten
 
 
 # ---------------------------------------------------------------- FuPa
@@ -287,6 +399,16 @@ def baue_reiter(spiele, reiter_id, regel, bekannt, links, heute, berichte=()):
     kommend = [k for k in karten_daten if not k["tore"]][:regel["vor"]]
     for k in fertig + kommend:  # Wappen nur für Karten, die auch angezeigt werden
         k["wappen"] = lade_wappen(k["gegner_team"])
+    if reiter_id == "sch-fixtures-youth":
+        # Kommende Spiele wie auf der Termine-Seite (fussball.de): FuPa kennt beim Nachwuchs weder
+        # Freundschafts-, Pokal- noch Futsal- und Hallenspiele
+        termine = nachwuchs_termine(heute)
+        if termine:
+            alle_kommend = [k for k in karten_daten if not k["tore"]]
+            for k in alle_kommend:
+                if "wappen" not in k:
+                    k["wappen"] = lade_wappen(k["gegner_team"])
+            kommend = nachwuchs_kommend(termine, alle_kommend, regel["vor"])
     return fertig + kommend, max(0, len(fertig) - 1)
 
 

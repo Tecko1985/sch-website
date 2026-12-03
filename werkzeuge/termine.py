@@ -98,7 +98,39 @@ def bezeichnung(z, sch_name, nach_team):
     return b + (" II" if zweite else "")
 
 
+def turnier_eintrag(z, label):
+    """Ein Nachwuchsturnier als eine Zeile: Name (Wettbewerb), Ort und Uhrzeit des ersten Spiels."""
+    e = lambda s: html.escape(s, quote=True)
+    link = (f'<a href="{e(z["spiel"])}">Zum Turnier<span class="tm-sr"> {e(label)}: {e(z["wettbewerb"])}</span></a>'
+            if z["spiel"] else "")
+    return (f'<li class="tm-spiel nachwuchs turnier"><span class="tm-zeit">{z["zeit"]}</span>'
+            f'<span class="tm-team"><b>{e(label)}</b><small>Turnier</small></span>'
+            f'<span class="tm-paar"><span class="tm-gegner"><span>{e(z["wettbewerb"])}</span></span>'
+            f'<small class="tm-platz">{e(z["ort"])}</small></span>'
+            f'<span class="tm-info"><em class="tm-marke turnier">Turnier</em>{link}</span></li>')
+
+
+def turniere_zusammenfassen(spiele):
+    """Nachwuchs: mehrere Spiele derselben Mannschaft am selben Tag am selben Ort sind ein Turnier
+    (Hallenturnier, Futsal-Spieltag). Davon bleibt nur ein Eintrag mit der Uhrzeit des ersten Spiels."""
+    gruppen = {}
+    for z in spiele:
+        if z["label"].endswith("Mannschaft") or z.get("abgesetzt") or not z["ort"]:
+            continue
+        gruppen.setdefault((z["datum"], z["label"], z["ort"]), []).append(z)
+    weg = set()
+    for gruppe in gruppen.values():
+        if len(gruppe) < 2:
+            continue
+        gruppe.sort(key=lambda z: z["zeit"])
+        gruppe[0]["turnier"] = True
+        weg.update(id(z) for z in gruppe[1:])
+    return [z for z in spiele if id(z) not in weg]
+
+
 def eintrag(z, label):
+    if z.get("turnier"):
+        return turnier_eintrag(z, label)
     heim_sch = ist_sch(z["heim"])
     art = "herren" if label.endswith("Mannschaft") else "nachwuchs"
     klassen = [art] + (["heim"] if heim_sch else [])
@@ -332,6 +364,7 @@ def baue(heute=None):
         elif z.get("verlegt"):
             einmal[k]["verlegt"] = True
     spiele = sorted(einmal.values(), key=lambda z: (z["datum"], z["zeit"]))
+    spiele = turniere_zusammenfassen(spiele)
 
     wanderungen = wandertermine(heute)
     termine = sorted([(z["datum"], z["zeit"], 0, eintrag(z, z["label"])) for z in spiele]

@@ -182,3 +182,6 @@ a:focus-visible,button:focus-visible{outline-color:var(--sch-akzent)!important}
 
 /* Startseite: Leisten mit Beiträgen, Spielen und Social Media nur seitlich schiebbar (kein Wackeln nach oben/unten) */
 :is(#top,body) :is(.sch-latest,.sch-gametrack,.sch-socialtrack){overflow-y:hidden;overscroll-behavior-x:contain}
+/* Nachwuchsturnier als eine Karte (werkzeuge/spiele.py turnier_karte) */
+:is(#top,body) .sch-turnierort{display:block;font-size:14px;line-height:1.4;opacity:.8;margin:-14px 0 22px;text-align:center;max-width:90%}
+:is(#top,body) .sch-pokalmark svg{width:50%;height:50%}
