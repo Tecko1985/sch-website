@@ -612,3 +612,4 @@ html.gl-offen{overflow:hidden}
 /* Turnier-Schriftzug statt Text-Überschrift im Kopfbild (z. B. Leitec® Cup) */
 .sp-held h1.sp-schriftzug{margin-top:14px;line-height:0}
 .sp-held h1.sp-schriftzug img{display:block;width:min(680px,100%);height:auto}
+.sp-held .sp-marke img{display:block;width:min(380px,80%);height:auto}
