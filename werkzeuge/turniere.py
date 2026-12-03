@@ -186,8 +186,12 @@ def seite(vorlage, z, plan, vollstaendig, extra=""):
     else:
         liste = '<p class="tm-leer">Der Spielplan folgt.</p>'
     hervor = "Unsere Spiele sind hervorgehoben. " if plan else ""
-    inhalt = (f'<article class="sp-inhalt">\n<p class="tm-turnierkopf"><strong>{e(tag)}</strong> · {wann}<br>'
-              f'{e(z["ort"])}</p>\n<p>{hinweis}{hervor}Stand: {stand}. '
+    kopf = f'<p class="tm-turnierkopf"><strong>{e(tag)}</strong> · {wann}<br>{e(z["ort"])}</p>'
+    if z.get("logo"):  # Logo des Namensgebers (inhalte/turniere.json, Feld "logo")
+        bild = z["logo"]
+        kopf = (f'<div class="tm-kopfzeile">{kopf}<img class="tm-logo" src="../{e(bild["datei"])}" alt="{e(bild["alt"])}" '
+                f'width="{bild["breite"]}" height="{bild["hoehe"]}"></div>')
+    inhalt = (f'<article class="sp-inhalt">\n{kopf}\n<p>{hinweis}{hervor}Stand: {stand}. '
               f'<a href="termine.html">Alle Termine</a> · <a href="spiele.html">Alle Spiele</a></p>\n' + extra
               + f'<section class="tm-tag" aria-label="Turnierplan"><h2><span>Turnierplan</span> {e(z["label"])}</h2>'
               + liste + "</section>\n</article>")
@@ -316,7 +320,7 @@ def eigene_seite(vorlage, t):
     """Turnierseite aus inhalte/turniere.json: Teilnehmer bzw. Gruppen, Spielplan und Ergebnisse (sobald eingetragen)."""
     e = lambda s: html.escape(s, quote=True)
     z = {"datum": t["datum"], "zeit": t["zeit"], "label": t["label"], "wettbewerb": t["name"], "ort": t["ort"],
-         "spielzeit": t.get("spielzeit")}
+         "spielzeit": t.get("spielzeit"), "logo": t.get("logo")}
     teile = []
     for gruppe, teams in (t.get("gruppen") or {}).items():
         wir = ' class="tm-wir"'
