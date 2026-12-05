@@ -357,9 +357,16 @@ def bekannte_kuerzel(block):
 
 
 def bekannte_links(block):
-    """Bisherige Spielbericht-Links: Datum -> href (nur eigene Seiten, nicht FuPa)."""
-    return {d[:10]: h for h, d in re.findall(
-        r'<a class="sch-game[^"]*" href="((?!https?:)[^"]+|https://www\.sc1911-heiligenstadt\.de/[^"]+)"[^>]*>.*?datetime="([^"]+)"', block, re.S)}
+    """Bisherige Spielbericht-Links: Datum -> href (nur eigene Seiten, nicht FuPa). Turnierkarten und Links auf
+    Turnier- oder Termine-Seiten sind keine Berichte (sonst bekäme ein anderes Spiel am selben Tag den Turnierlink)."""
+    aus = {}
+    for klasse, h, d in re.findall(
+            r'<a class="(sch-game[^"]*)" href="((?!https?:)[^"]+|https://www\.sc1911-heiligenstadt\.de/[^"]+)"[^>]*>.*?datetime="([^"]+)"',
+            block, re.S):
+        if "sch-turnier" in klasse or "/turnier-" in h or "termine.html" in h:
+            continue
+        aus[d[:10]] = h
+    return aus
 
 
 def baue_reiter(spiele, reiter_id, regel, bekannt, links, heute, berichte=()):
