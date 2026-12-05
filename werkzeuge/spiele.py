@@ -357,16 +357,22 @@ def bekannte_kuerzel(block):
 
 
 def bekannte_links(block):
-    """Bisherige Spielbericht-Links: Datum -> href (nur eigene Seiten, nicht FuPa). Turnierkarten und Links auf
-    Turnier- oder Termine-Seiten sind keine Berichte (sonst bekäme ein anderes Spiel am selben Tag den Turnierlink)."""
+    """Bisherige Spielbericht-Links: FuPa-Spiel (data-spiel) -> href (nur eigene Seiten, nicht FuPa).
+    Schlüssel ist das Spiel selbst, nicht das Datum: sonst bekäme ein anderes Spiel am selben Tag (Turnier,
+    2. Mannschaft, Nachwuchs) den fremden Link. Turnier- und Termine-Seiten sind nie Spielberichte."""
     aus = {}
-    for klasse, h, d in re.findall(
-            r'<a class="(sch-game[^"]*)" href="((?!https?:)[^"]+|https://www\.sc1911-heiligenstadt\.de/[^"]+)"[^>]*>.*?datetime="([^"]+)"',
-            block, re.S):
-        if "sch-turnier" in klasse or "/turnier-" in h or "termine.html" in h:
+    for klasse, h, slug in re.findall(
+            r'<a class="(sch-game[^"]*)" href="((?!https?:)[^"]+|https://www\.sc1911-heiligenstadt\.de/[^"]+)" data-spiel="([^"]+)"',
+            block):
+        if "sch-turnier" in klasse or not ist_bericht_link(h):
             continue
-        aus[d[:10]] = h
+        aus[slug] = h
     return aus
+
+
+def ist_bericht_link(h):
+    """Darf dieser Link an einer Spielkarte als Spielbericht/Spielseite stehen? Turnier- und Terminseiten nie."""
+    return "/turnier-" not in h and not h.startswith("turnier-") and "termine.html" not in h
 
 
 def baue_reiter(spiele, reiter_id, regel, bekannt, links, heute, berichte=()):
@@ -389,13 +395,15 @@ def baue_reiter(spiele, reiter_id, regel, bekannt, links, heute, berichte=()):
             heim = sch_name
         else:
             gast = sch_name
-        eigener = links.get(m["kickoff"][:10]) if reiter_id != "sch-fixtures-youth" else None
+        eigener = links.get(m["slug"]) if reiter_id != "sch-fixtures-youth" else None
         if eigener and eigener.startswith("http") and gespielt:
             eigener = None  # Link der Vereinsseite unten neu prüfen (eigener Redaktionsbericht hat Vorrang)
         if not eigener and gespielt and reiter_id != "sch-fixtures-youth":
             gegner_name = teamname(m["awayTeam"] if seite == "homeTeam" else m["homeTeam"])
             eigener = finde_bericht(berichte, m["kickoff"], gegner_name, (m["homeGoal"], m["awayGoal"])) \
-                or links.get(m["kickoff"][:10])
+                or links.get(m["slug"])
+        if eigener and not ist_bericht_link(eigener):
+            eigener = None  # letzte Sicherung: nie einen Turnier- oder Terminlink an ein Ligaspiel hängen
         gegner_team = m["awayTeam"] if seite == "homeTeam" else m["homeTeam"]
         karten_daten.append({
             "kickoff": m["kickoff"], "meta": meta, "heim": heim, "gast": gast, "heim_sch": seite == "homeTeam",
