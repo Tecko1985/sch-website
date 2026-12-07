@@ -613,3 +613,40 @@ html.gl-offen{overflow:hidden}
 .sp-held h1.sp-schriftzug{margin-top:14px;line-height:0}
 .sp-held h1.sp-schriftzug img{display:block;width:min(680px,100%);height:auto}
 .sp-held .sp-marke img{display:block;width:min(380px,80%);height:auto}
+/* Fußballcamp-Seite (seiten/fussballcamp.html) */
+.fc-seite .fc-intro{font-size:19px}
+.fc-aktion{margin:28px 0;padding:26px 28px;border-radius:8px;background:linear-gradient(135deg,#1b2d4f,#2c4a7c);color:#fff}
+.fc-aktion h2{color:#fff!important;margin:8px 0 10px!important}
+.fc-aktion p{color:#e6ecf6;margin:0}
+.fc-aktion strong{color:#fff}
+.fc-aktion-marke{display:inline-block;background:#c8102e;color:#fff;font:700 12px 'SCH Barlow',Arial,sans-serif;letter-spacing:1.5px;text-transform:uppercase;padding:5px 12px;border-radius:999px}
+.fc-camps{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin:20px 0 10px}
+.fc-camp{display:flex;flex-direction:column;border:2px solid #dce3ef;border-radius:8px;padding:22px 22px 20px;background:#fff}
+.fc-camp h3{margin:6px 0 4px!important;font:700 30px/1.05 'SCH Barlow',Impact,sans-serif;text-transform:uppercase;color:#1b2d4f}
+.fc-camp-zeit{font:700 14px 'SCH Barlow',Arial,sans-serif;color:#4a6a9c;letter-spacing:.3px}
+.fc-camp-fokus{margin:0 0 14px!important;color:#3d4a5c}
+.fc-camp-preis{margin:auto 0 14px!important;line-height:1.35}
+.fc-camp-preis b{font:700 30px 'SCH Barlow',Impact,sans-serif;color:#1b2d4f;margin-right:6px}
+.fc-camp-preis span{color:#6b7787;font-size:15px}
+.fc-camp-anmeldung{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.fc-frei{font:700 14px 'SCH Barlow',Arial,sans-serif;color:#1b2d4f;background:#eaf0f7;border-radius:999px;padding:8px 14px}
+.fc-frei.offen{background:#e3f4e8;color:#1d6b35}
+.fc-frei.voll{background:#fde8ea;color:#a3122a}
+.fc-knopf{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:#1b2d4f;color:#fff!important;font:700 15px 'SCH Barlow',Arial,sans-serif;text-decoration:none!important}
+.fc-knopf:hover{background:#2c4a7c}
+.fc-klein{font-size:15px;color:#5b6676}
+.fc-tabelle{overflow-x:auto;margin:16px 0}
+.fc-tabelle table{width:100%;border-collapse:collapse}
+.fc-preis{white-space:nowrap}.fc-preis b{display:block;font-size:19px;color:#1b2d4f}.fc-preis small{color:#6b7787;font-size:14px}
+.fc-tabelle th{background:#1b2d4f;color:#fff;text-align:left;font:700 14px 'SCH Barlow',Arial,sans-serif;padding:10px 14px}
+.fc-tabelle td{padding:12px 14px;border-bottom:1px solid #dce3ef;vertical-align:top}
+.fc-tabelle tr.fc-vorbei td{color:#9aa3af;text-decoration:line-through}
+.fc-leistungen .sp-kachel:hover{transform:none}
+.fc-pass{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0 8px}
+.fc-stufe{border-radius:8px;padding:18px 20px;display:flex;flex-direction:column;gap:4px}
+.fc-stufe b{font:700 24px 'SCH Barlow',Impact,sans-serif;text-transform:uppercase}
+.fc-bronze{background:#f3e6da;color:#6e3f17}
+.fc-silber{background:#eceff3;color:#3e4855}
+.fc-gold{background:#fbf0c9;color:#6b5205}
+.fc-stufe span{font:16px/1.45 'SCH Barlow',Arial,sans-serif}
+@media(max-width:600px){.fc-aktion{padding:22px 18px}.fc-seite .fc-intro{font-size:17px}}
