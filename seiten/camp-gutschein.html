@@ -1,0 +1,172 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Camp-Gutschein · 1. SC 1911 Heiligenstadt</title><link rel="icon" type="image/png" sizes="32x32" href="../favicon-32.png"><link rel="icon" type="image/png" sizes="192x192" href="../icon-192.png"><link rel="apple-touch-icon" href="../apple-touch-icon.png"><meta name="theme-color" content="#1b2d4f"><meta name="description" content="Gutschein für die Fußballcamps 2027 des 1. SC 1911 Heiligenstadt selbst gestalten und ausdrucken – das Geschenk zur Camp-Anmeldung für unter den Weihnachtsbaum."><meta property="og:type" content="website"><meta property="og:site_name" content="1. SC 1911 Heiligenstadt"><meta property="og:locale" content="de_DE"><meta property="og:title" content="Camp-Gutschein 2027"><meta property="og:description" content="Gutschein für die Fußballcamps 2027 des 1. SC 1911 Heiligenstadt selbst gestalten und ausdrucken – das Geschenk zur Camp-Anmeldung für unter den Weihnachtsbaum."><meta property="og:url" content="https://tecko1985.github.io/sch-website/seiten/camp-gutschein.html"><meta property="og:image" content="https://tecko1985.github.io/sch-website/assets/seiten/fussballcamp-titel.webp"><meta name="twitter:card" content="summary_large_image"><link rel="stylesheet" href="../sch-startseite/assets/report.css?v=2026111602"><link rel="stylesheet" href="../updates.css"><link rel="stylesheet" href="../offline.css?v=7"><link rel="stylesheet" href="../seiten.css?v=2026120704"></head><body><nav class="sch-reportnav sp-nav" aria-label="Hauptmenü" onkeydown="if(event.key=='Escape')if(this.classList.contains('offen')){var b=this.querySelector('.sp-menueknopf');b.click();b.focus()}"><a class="sp-marke" href="../index.html"><img src="../sch-startseite/assets/logo.png" alt="SCH"><span>1. SC 1911 HEILIGENSTADT</span></a><button class="sp-menueknopf" type="button" aria-expanded="false" aria-controls="sp-menue" aria-label="Menü öffnen" onclick="var o=this.parentNode.classList.toggle('offen');this.setAttribute('aria-expanded',o);this.setAttribute('aria-label',o?'Menü schließen':'Menü öffnen')"><svg aria-hidden="true" viewBox="0 0 24 24"><path class="sp-zu" d="M3 6h18M3 12h18M3 18h18"/><path class="sp-auf" d="M5 5l14 14M19 5 5 19"/></svg><span>Menü</span></button><div class="sp-links" id="sp-menue"><a href="news.html">News</a><a href="termine.html">Termine</a><a href="abteilungen.html">Abteilungen</a><a href="fussball.html">Fußball</a><a href="nachwuchs.html">Nachwuchs</a><a href="verein.html">Verein</a><a href="sponsoren.html">Partner</a><i class="sp-trenner" aria-hidden="true"></i><a class="sp-tool" href="fanshop.html"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m8 3-5 3 3 5 2-1v11h8V10l2 1 3-5-5-3M8 3a4 4 0 0 0 8 0"/></svg><span>Shop</span></a><a class="sp-tool" href="https://staige.tv/team/6272785350393856" rel="noopener"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 4h20v14H2zM8 22h8m-4-4v4m-3-12 7 4-7 4z"/></svg><span>TV</span></a><a class="sp-tool" href="#kontakt"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v14H3zM3 5l9 8 9-8"/></svg><span>Kontakt</span></a></div></nav><main class="sch-report sp-seite"><div class="sch-reporthero sp-held"><img src="../assets/seiten/fussballcamp-titel.webp" alt="Alexander Ludwig, Trainer der 1. Mannschaft und Leiter der Fußballcamps" style="object-position:40% 30%"><div><span>Fußballcamps 2027 · Geschenkidee</span><h1>Camp-Gutschein</h1><p class="sp-datum">Selbst gestalten und ausdrucken.</p></div></div><article class="sp-inhalt fc-seite">
+<style>
+.gs-form,.gs-hinweis,.gs-aktionen{font-family:'SCH Barlow',Arial,sans-serif}
+.gs-form{display:grid;gap:16px;margin:20px 0 8px}
+.gs-form label{display:grid;gap:6px;font-weight:600;color:#1b2d4f}
+.gs-form label small{font-weight:400;color:#647086}
+.gs-form input,.gs-form select,.gs-form textarea{font:inherit;font-size:17px;padding:10px 12px;border:1px solid #b8c0cd;border-radius:10px;background:#fff;color:#142440;width:100%;box-sizing:border-box}
+.gs-form textarea{min-height:76px;resize:vertical}
+.gs-zeile{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+@media (max-width:620px){.gs-zeile{grid-template-columns:1fr}}
+.gs-aktionen{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:18px 0 26px}
+.gs-aktionen button.fc-knopf{border:0;cursor:pointer}
+.gs-hinweis{background:#eef3fa;border-left:4px solid #1b2d4f;padding:12px 16px;border-radius:6px;margin:16px 0}
+.gs-rahmen{overflow:hidden;border-radius:6px;box-shadow:0 6px 24px rgba(20,36,64,.18)}
+.gs-blatt{width:210mm;height:148mm;transform-origin:0 0}
+
+/* Der Gutschein selbst (A5 quer) */
+.gs{--navy:#1b2d4f;--ink:#142440;--muted:#647086;--accent:#aac7ed;position:relative;width:210mm;height:148mm;background:#fff;overflow:hidden;font-family:'SCH Barlow',Arial,sans-serif;color:var(--ink);-webkit-print-color-adjust:exact;print-color-adjust:exact;line-height:1.25}
+.gs *{box-sizing:border-box;margin:0;padding:0}
+.gs-band{position:absolute;left:0;top:0;bottom:0;width:74mm;background:var(--navy);color:#fff;display:flex;flex-direction:column}
+.gs-bild{height:62mm;background:url('../assets/seiten/fussballcamp-titel.webp') 40% 30%/cover no-repeat;position:relative}
+.gs-bild::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(27,45,79,0) 45%,var(--navy) 100%)}
+.gs-bandtext{padding:4mm 7mm 7mm;display:flex;flex-direction:column;flex:1}
+.gs-claim{font-weight:900;text-transform:uppercase;font-size:17pt;line-height:1.02}
+.gs-claim span{color:var(--accent)}
+.gs-leistung{margin-top:4mm;font-size:8.6pt;line-height:1.4;color:#dfe7f3}
+.gs-leistung b{color:#fff;font-weight:600}
+.gs-ort{margin-top:auto;font-size:8pt;color:var(--accent);font-weight:600;letter-spacing:.3px;text-transform:uppercase}
+.gs-haupt{position:absolute;left:74mm;right:0;top:0;bottom:0;padding:8mm 9mm 7mm;display:flex;flex-direction:column}
+.gs-kopf{display:flex;align-items:flex-start;justify-content:space-between}
+.gs-wort{font-weight:900;font-size:34pt;letter-spacing:3px;line-height:.9;color:var(--navy)}
+.gs-kopf img{width:15mm;height:auto}
+.gs-fuer{margin-top:5mm;font-size:9pt;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+.gs-name{font-weight:900;font-size:32pt;line-height:1.05;color:var(--navy);margin-top:.5mm;word-break:break-word}
+.gs-paket{margin-top:5mm;font-size:11.5pt;line-height:1.3}
+.gs-paket b{font-weight:700;color:var(--navy);font-size:15pt;display:block}
+.gs-camps{margin-top:3mm;border-collapse:collapse;font-size:10.5pt;width:100%}
+.gs-camps td{padding:1.1mm 0;border-bottom:.25mm solid #dfe3ea;vertical-align:top}
+.gs-camps td:first-child{font-weight:700;color:var(--navy);padding-right:3mm;white-space:nowrap;width:1%}
+.gs-gruss{margin-top:5mm;font-size:12.5pt;font-style:italic;line-height:1.35;color:var(--ink);white-space:pre-line;word-break:break-word}
+.gs-fuss{margin-top:auto;display:flex;justify-content:space-between;align-items:flex-end;gap:4mm;font-size:12pt}
+.gs-von{font-weight:600;color:var(--navy)}
+.gs-von span{display:block;font-size:8pt;font-weight:600;text-transform:uppercase;letter-spacing:.5px;color:var(--muted)}
+.gs-zeit{font-size:7.5pt;color:var(--muted);text-align:right;white-space:nowrap;flex:none}
+
+@media print{
+  @page{size:A4 portrait;margin:0}
+  html,body{background:#fff!important;margin:0!important;padding:0!important}
+  nav,footer,.sch-footer,.sch-reporthero,.sp-held,.gs-ohne-druck,.fc-seite>*:not(.gs-vorschau){display:none!important}
+  main,article,.fc-seite,.sp-inhalt,.sch-report{margin:0!important;padding:0!important;max-width:none!important;width:auto!important;box-shadow:none!important;background:none!important}
+  .gs-vorschau{margin:0!important}
+  .gs-rahmen{box-shadow:none;border-radius:0;height:auto!important;overflow:visible}
+  .gs-blatt{transform:none!important}
+  .gs-schnitt{display:block!important}
+}
+.gs-schnitt{display:none;width:210mm;border-top:.3mm dashed #9aa3b3;font:7pt Arial,sans-serif;color:#9aa3b3;text-align:center;padding-top:1mm}
+</style>
+
+<p class="fc-intro">Ihr habt euer Kind für ein Camp angemeldet und wollt es verschenken? Hier gestaltet ihr den passenden Gutschein für unter den Weihnachtsbaum und druckt ihn selbst aus.</p>
+
+<div class="gs-hinweis gs-ohne-druck">Der Gutschein ist die Geschenkkarte zu einer <strong>Anmeldung</strong>. Er ersetzt die Anmeldung nicht: Meldet euer Kind zuerst auf der <a href="fussballcamp.html">Campseite</a> an. Eure Eingaben bleiben auf eurem Gerät und werden nicht verschickt.</div>
+
+<form class="gs-form gs-ohne-druck" id="gs-form" onsubmit="return false">
+<div class="gs-zeile">
+<label>Für wen ist der Gutschein?<input id="gs-f-name" maxlength="40" placeholder="Vorname des Kindes" autocomplete="off"></label>
+<label>Von wem?<input id="gs-f-von" maxlength="60" placeholder="z. B. Mama und Papa" autocomplete="off"></label>
+</div>
+<label>Welches Camp habt ihr gebucht?<select id="gs-f-paket">
+<option value="weihnacht">Weihnachts-Kombi (Ostern + Sommer)</option>
+<option value="jahr">Jahrespass (alle drei Camps)</option>
+<option value="sh">Sommer + Herbst (Kombi)</option>
+<option value="o">Ostercamp</option>
+<option value="s">Sommercamp</option>
+<option value="h">Herbstcamp</option>
+</select></label>
+<label>Euer Gruß <small>(freiwillig, höchstens 160 Zeichen)</small><textarea id="gs-f-gruss" maxlength="160" placeholder="z. B. Frohe Weihnachten! Wir freuen uns schon auf deine Tore."></textarea></label>
+</form>
+
+<div class="gs-aktionen gs-ohne-druck">
+<button type="button" class="fc-knopf" id="gs-drucken">Gutschein drucken</button>
+<span class="fc-klein">Tipp: Im Druckfenster „Als PDF sichern“ wählen, dann könnt ihr ihn auch verschicken.</span>
+</div>
+
+<h2 class="gs-ohne-druck">Vorschau</h2>
+<div class="gs-vorschau">
+<div class="gs-rahmen" id="gs-rahmen"><div class="gs-blatt" id="gs-blatt">
+<div class="gs" aria-label="Gutschein">
+<div class="gs-band"><div class="gs-bild"></div><div class="gs-bandtext">
+<div class="gs-claim">Einmal dabei –<br><span>immer dabei.</span></div>
+<div class="gs-leistung"><b>Training mit Ex-Profi Alexander Ludwig</b> und Trainerteam, Verpflegung und Camp-Ausrüstung. Täglich 08:30–15:30 Uhr.</div>
+<div class="gs-ort">Gesundbrunnenstadion Heiligenstadt</div>
+</div></div>
+<div class="gs-haupt">
+<div class="gs-kopf"><div class="gs-wort">GUTSCHEIN</div><img src="../sch-startseite/assets/logo.png" alt="Wappen 1. SC 1911 Heiligenstadt"></div>
+<div class="gs-fuer">Für</div>
+<div class="gs-name" id="gs-v-name">Dein Name</div>
+<div class="gs-paket" id="gs-v-paket"></div>
+<table class="gs-camps" id="gs-v-camps"></table>
+<div class="gs-gruss" id="gs-v-gruss"></div>
+<div class="gs-fuss">
+<div class="gs-von" id="gs-v-vonbox"><span>Von</span><div id="gs-v-von"></div></div>
+<div class="gs-zeit">1. SC 1911 Heiligenstadt e. V.<br>sc1911-heiligenstadt.de</div>
+</div>
+</div>
+</div>
+</div></div>
+<div class="gs-schnitt">✂ hier abschneiden</div>
+</div>
+
+<p class="fc-klein gs-ohne-druck">Gedruckt wird auf DIN A4: Der Gutschein füllt die obere Hälfte, an der gestrichelten Linie abschneiden. Fragen? <a href="mailto:info@sc1911-heiligenstadt.de">info@sc1911-heiligenstadt.de</a></p>
+</article>
+<script>
+(function () {
+  var CAMPS = {
+    o: ['Ostercamp', '22.–25. März 2027', 'Technik und Dribbling'],
+    s: ['Sommercamp', '12.–16. Juli 2027', 'Turnierwoche „Camp-WM“'],
+    h: ['Herbstcamp', '18.–22. Oktober 2027', 'Torschuss und Torwart']
+  };
+  var PAKETE = {
+    weihnacht: ['Weihnachts-Kombi', 'zwei Fußballcamps 2027', ['o', 's']],
+    jahr: ['Jahrespass', 'alle drei Fußballcamps 2027', ['o', 's', 'h']],
+    sh: ['Sommer + Herbst', 'zwei Fußballcamps 2027', ['s', 'h']],
+    o: ['Ostercamp 2027', 'vier Tage Fußballcamp in den Osterferien', ['o']],
+    s: ['Sommercamp 2027', 'fünf Tage Fußballcamp in den Sommerferien', ['s']],
+    h: ['Herbstcamp 2027', 'fünf Tage Fußballcamp in den Herbstferien', ['h']]
+  };
+  function $(id) { return document.getElementById(id); }
+  function text(el, t) { el.textContent = t; }
+
+  // Vorauswahl über den Link, z. B. camp-gutschein.html?paket=jahr
+  var p = new URLSearchParams(location.search).get('paket');
+  if (p && PAKETE[p]) $('gs-f-paket').value = p;
+
+  function zeichnen() {
+    var name = $('gs-f-name').value.trim(), von = $('gs-f-von').value.trim(), gruss = $('gs-f-gruss').value.trim();
+    var pk = PAKETE[$('gs-f-paket').value];
+    text($('gs-v-name'), name || 'Dein Name');
+    var paket = $('gs-v-paket'); paket.innerHTML = '';
+    var b = document.createElement('b'); b.textContent = pk[0]; paket.appendChild(b);
+    paket.appendChild(document.createTextNode(pk[1] + ' beim 1. SC 1911 Heiligenstadt'));
+    var tab = $('gs-v-camps'); tab.innerHTML = '';
+    pk[2].forEach(function (k) {
+      var c = CAMPS[k], tr = tab.insertRow(), a = tr.insertCell(), z = tr.insertCell();
+      a.textContent = c[0]; z.textContent = c[1] + ' · ' + c[2];
+    });
+    text($('gs-v-gruss'), gruss);
+    text($('gs-v-von'), von);
+    $('gs-v-vonbox').style.visibility = von ? '' : 'hidden';
+  }
+
+  // Vorschau an die Bildschirmbreite anpassen
+  function skalieren() {
+    var r = $('gs-rahmen'), bl = $('gs-blatt');
+    var f = Math.min(1, r.parentNode.clientWidth / bl.offsetWidth);
+    bl.style.transform = 'scale(' + f + ')';
+    r.style.width = bl.offsetWidth * f + 'px';
+    r.style.height = bl.offsetHeight * f + 'px';
+  }
+
+  ['gs-f-name', 'gs-f-von', 'gs-f-gruss', 'gs-f-paket'].forEach(function (id) {
+    $(id).addEventListener('input', zeichnen);
+    $(id).addEventListener('change', zeichnen);
+  });
+  $('gs-drucken').addEventListener('click', function () {
+    if (!$('gs-f-name').value.trim()) { $('gs-f-name').focus(); $('gs-f-name').reportValidity && ($('gs-f-name').setCustomValidity('Bitte den Namen eintragen.'), $('gs-f-name').reportValidity(), $('gs-f-name').setCustomValidity('')); return; }
+    window.print();
+  });
+  window.addEventListener('resize', skalieren);
+  zeichnen(); skalieren();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(skalieren);
+})();
+</script><footer class="sch-footer" id="kontakt"><div class="sch-footergrid"><div><h3>Kontakt</h3><p><strong>1. SC 1911 Heiligenstadt</strong></p><p>Leineberg 2<br>37308 Heilbad Heiligenstadt<br>Tel.: <a href="tel:+493606612202">03606 612202</a></p><p>Mail: <a href="mailto:info@sc1911-heiligenstadt.de">info@sc1911-heiligenstadt.de</a></p><p>Bürozeiten:</p><p>Di. &amp; Do.: 17.00 Uhr – 19.00 Uhr<br>sowie nach telefonischer Vereinbarung</p></div><div><table aria-label="Vereinsvorstand"><tbody><tr><td>Präsident:</td><td>Thadäus König</td></tr><tr><td>Vizepräsidenten:</td><td>Manuel Lubojanski<br>Christoph Rodenstock</td></tr><tr><td>Schatzmeister:</td><td>Sebastian Möhlhenrich</td></tr><tr><td>Kommunikation &amp; Medien:</td><td>Michael Apel</td></tr><tr><td>Geschäftsstellenleiter:</td><td>Uwe Meinold</td></tr></tbody></table></div><div><p>SC HEILIGENSTADT AUF SOCIAL MEDIA</p><div class="sch-footericons"><a href="https://www.facebook.com/1-SC-1911-Heiligenstadt-News-443349765710542/" aria-label="Facebook"><img src="../assets/offline/69cf8b9adfce3995e6.png" alt="Facebook"></a><a href="https://www.instagram.com/sc1911heiligenstadt/" aria-label="Instagram"><img src="../assets/offline/ba6b0935eb9a3b7a1c.png" alt="Instagram"></a><a class="sch-wa-placeholder" href="https://whatsapp.com/channel/0029Va8r82gKAwEqJpr6pf1o" rel="noopener" aria-label="WhatsApp-Kanal des 1. SC 1911 Heiligenstadt"><img src="../assets/whatsapp.svg?v=2" alt="WhatsApp"></a></div></div></div><div class="sch-socket"><span>© 2026 1. SC 1911 Heiligenstadt e. V.</span><span><a href="impressum.html">Impressum</a> · <a href="../seiten/datenschutz.html">Datenschutz</a></span></div></footer></body></html>
