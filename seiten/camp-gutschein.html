@@ -151,6 +151,12 @@
   // Vorauswahl über den Link, z. B. camp-gutschein.html?paket=jahr
   var p = new URLSearchParams(location.search).get('paket');
   if (p && PAKETE[p]) $('gs-f-paket').value = p;
+  // Namen aus der Camp-App: camp-gutschein.html?paket=jahr#fuer=Max&von=Oma
+  // Hinter dem # geht nichts an den Server; danach verschwinden sie aus der Adresse.
+  var namen = new URLSearchParams(location.hash.slice(1));
+  if (namen.get('fuer')) $('gs-f-name').value = namen.get('fuer').slice(0, 30);
+  if (namen.get('von')) $('gs-f-von').value = namen.get('von').slice(0, 40);
+  if (namen.get('fuer') || namen.get('von')) history.replaceState(null, '', location.pathname + location.search);
 
   function zeichnen() {
     var name = $('gs-f-name').value.trim(), von = $('gs-f-von').value.trim(), gruss = $('gs-f-gruss').value.trim();
