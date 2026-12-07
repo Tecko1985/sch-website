@@ -37,11 +37,11 @@
 <div class="fc-tabelle"><table>
 <thead><tr><th>Paket</th><th>Preis</th><th>buchbar bis</th></tr></thead>
 <tbody>
-<tr data-bis="2027-01-06"><td><b>Weihnachts-Kombi</b><br>Ostercamp + Sommercamp<span class="fc-kombi-knopf" data-fc-kombi="2027-03-22"></span></td><td class="fc-preis"><b>289 €</b><small>statt 330 €</small></td><td>06.01.2027</td></tr>
-<tr data-bis="2027-01-31"><td><b>Jahrespass</b><br>alle 3 Camps<span class="fc-kombi-knopf" data-fc-kombi="2027-03-22"></span></td><td class="fc-preis"><b>429 €</b><small>statt 510 €</small></td><td>31.01.2027</td></tr>
-<tr data-bis="2027-04-30"><td><b>Sommer + Herbst</b><br>Sommercamp + Herbstcamp<span class="fc-kombi-knopf" data-fc-kombi="2027-07-12"></span></td><td class="fc-preis"><b>319 €</b><small>statt 360 €</small></td><td>30.04.2027</td></tr>
+<tr data-bis="2027-01-06"><td><b>Weihnachts-Kombi</b><br>Ostercamp + Sommercamp<span class="fc-kombi-knopf" data-fc-kombi="2027-03-22" data-kombi-id="1b532c09-8714-4b8d-8389-5ee577815f5e"></span></td><td class="fc-preis"><b>289 €</b><small>statt 330 €</small></td><td>06.01.2027</td></tr>
+<tr data-bis="2027-01-31"><td><b>Jahrespass</b><br>alle 3 Camps<span class="fc-kombi-knopf" data-fc-kombi="2027-03-22" data-kombi-id="f3bcfea1-9884-4083-a5c1-fa33619db0ea"></span></td><td class="fc-preis"><b>429 €</b><small>statt 510 €</small></td><td>31.01.2027</td></tr>
+<tr data-bis="2027-04-30"><td><b>Sommer + Herbst</b><br>Sommercamp + Herbstcamp<span class="fc-kombi-knopf" data-fc-kombi="2027-07-12" data-kombi-id="f9163f28-18f5-4dcc-a52f-d69bdb9769f2"></span></td><td class="fc-preis"><b>319 €</b><small>statt 360 €</small></td><td>30.04.2027</td></tr>
 </tbody></table></div>
-<p class="fc-klein">So bucht ihr eine Kombi: Öffnet die Anmeldung zum ersten Camp des Pakets und wählt oben im Formular unter „Was möchtest du buchen?“ die Kombi aus. Ihr füllt das Formular nur einmal aus, euer Kind ist dann in allen Camps des Pakets angemeldet.</p>
+<p class="fc-klein">So bucht ihr eine Kombi: Klickt bei der gewünschten Kombi auf „Kombi buchen“. Im Formular ist die Kombi dann schon ausgewählt. Ihr füllt das Formular nur einmal aus, euer Kind ist dann in allen Camps des Pakets angemeldet.</p>
 <p class="fc-klein"><strong>Ein Camp verschenken?</strong> Nach der Anmeldung könnt ihr hier einen <a href="camp-gutschein.html">Gutschein selbst gestalten und ausdrucken</a>.</p>
 
 <h3>Weitere Rabatte</h3>
@@ -106,7 +106,8 @@
           : (c.frei !== undefined && c.frei <= 10 ? 'Nur noch ' + c.frei + (c.frei === 1 ? ' Platz' : ' Plätze') + ' frei' : 'Anmeldung offen');
         document.querySelectorAll('[data-fc-kombi="' + String(c.vonDatum || '').slice(0, 10) + '"]').forEach(function (k) {
           if (c.voll || k.closest('tr.fc-vorbei')) return;  // ausgebucht oder Kombi abgelaufen: kein Kombi-Knopf
-          k.innerHTML = '<a class="fc-knopf fc-knopf-klein" href="' + eh(BASIS + 'anmeldung.html?c=' + encodeURIComponent(c.token)) + '">Kombi buchen</a>';
+          var kid = k.getAttribute('data-kombi-id');
+          k.innerHTML = '<a class="fc-knopf fc-knopf-klein" href="' + eh(BASIS + 'anmeldung.html?c=' + encodeURIComponent(c.token) + (kid ? '&kombi=' + encodeURIComponent(kid) : '')) + '">Kombi buchen</a>';
         });
         karte.querySelector('[data-fc-anmeldung]').innerHTML =
           '<span class="fc-frei' + (voll ? ' voll' : ' offen') + '">' + eh(frei) + '</span>' +
