@@ -632,8 +632,10 @@ html.gl-offen{overflow:hidden}
 .fc-frei{font:700 14px 'SCH Barlow',Arial,sans-serif;color:#1b2d4f;background:#eaf0f7;border-radius:999px;padding:8px 14px}
 .fc-frei.offen{background:#e3f4e8;color:#1d6b35}
 .fc-frei.voll{background:#fde8ea;color:#a3122a}
-.fc-knopf{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:#1b2d4f;color:#fff!important;font:700 15px 'SCH Barlow',Arial,sans-serif;text-decoration:none!important}
+.fc-knopf{white-space:nowrap;display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;background:#1b2d4f;color:#fff!important;font:700 15px 'SCH Barlow',Arial,sans-serif;text-decoration:none!important}
 .fc-knopf:hover{background:#2c4a7c}
+.fc-kombi-knopf{display:block}.fc-kombi-knopf:not(:empty){margin-top:10px}
+.fc-knopf-klein{min-height:38px;padding:0 16px;font-size:14px}
 .fc-klein{font-size:15px;color:#5b6676}
 .fc-tabelle{overflow-x:auto;margin:16px 0}
 .fc-tabelle table{width:100%;border-collapse:collapse}
