@@ -50,7 +50,7 @@
 .gs-punkte li{display:flex;align-items:center;gap:4mm;font-size:12pt;color:#3d4a60}
 .gs-punkte li::before{content:"";flex:0 0 3.6mm;height:3.6mm;background:var(--accent);border:.35mm solid var(--navy)}
 .gs-punkte b{font-weight:600;color:var(--navy)}
-.gs-ende{margin-top:auto;padding:0 0 6mm;display:flex;justify-content:space-between;align-items:flex-end;gap:8mm}
+.gs-ende{margin-top:auto;padding:5mm 0 6mm;display:flex;justify-content:space-between;align-items:flex-end;gap:8mm}
 .gs-box{border:.5mm solid var(--navy);padding:3.5mm 5mm;min-width:72mm;font-weight:600;font-size:9.5pt;letter-spacing:3px;text-transform:uppercase;color:var(--muted)}
 .gs-box b{color:var(--navy)}
 .gs-rechts{font-size:9pt;color:var(--muted);text-align:right;max-width:62mm;line-height:1.45}
@@ -148,16 +148,11 @@
   };
   function $(id) { return document.getElementById(id); }
 
-  // Vorauswahl über den Link, auch aus der Camp-App:
-  // camp-gutschein.html?paket=jahr&fuer=Max&von=Oma%20und%20Opa
-  var q = new URLSearchParams(location.search), p = q.get('paket');
+  // Vorauswahl über den Link, z. B. camp-gutschein.html?paket=jahr
+  var p = new URLSearchParams(location.search).get('paket');
   if (p && PAKETE[p]) $('gs-f-paket').value = p;
-  [['fuer', 'gs-f-name'], ['von', 'gs-f-von']].forEach(function (x) {
-    var v = q.get(x[0]), el = $(x[1]);
-    if (v) el.value = v.trim().slice(0, el.maxLength > 0 ? el.maxLength : 60);
-  });
   // Namen aus der Camp-App: camp-gutschein.html?paket=jahr#fuer=Max&von=Oma
-  // Hinter dem # geht nichts an den Server; danach verschwinden sie aus der Adresse.
+  // Absichtlich nur hinter dem #: so geht kein Kindername an den Server. Danach verschwinden sie aus der Adresse.
   var namen = new URLSearchParams(location.hash.slice(1));
   if (namen.get('fuer')) $('gs-f-name').value = namen.get('fuer').slice(0, 30);
   if (namen.get('von')) $('gs-f-von').value = namen.get('von').slice(0, 40);
@@ -170,7 +165,9 @@
     $('gs-v-name').style.fontSize = name.length > 26 ? '9mm' : name.length > 18 ? '11mm' : '';
     $('gs-v-von').textContent = von;
     $('gs-v-vonzeile').style.visibility = von ? '' : 'hidden';
-    $('gs-v-gruss').textContent = gruss;
+    // Leerzeilen weg, ab der 7. Zeile fließt der Text weiter: sonst rutscht der Rand vom Blatt.
+    var zeilen = gruss.split(/\s*\n\s*/);
+    $('gs-v-gruss').textContent = zeilen.slice(0, 6).join('\n') + (zeilen.length > 6 ? ' ' + zeilen.slice(6).join(' ') : '');
     $('gs-v-anlass').textContent = $('gs-f-anlass').value;
     $('gs-v-unter').textContent = pk[0];
     var box = $('gs-v-camps'); box.innerHTML = '';
@@ -180,6 +177,10 @@
       l.className = 'l'; l.textContent = CAMPS[k][0]; z.className = 'd'; z.textContent = CAMPS[k][1];
       d.appendChild(l); d.appendChild(z); box.appendChild(d);
     });
+    // Langer Gruß: Schrift kleiner, bis alles aufs Blatt passt.
+    var blatt = document.querySelector('.gs'), g = $('gs-v-gruss');
+    g.style.fontSize = '';
+    for (var pt = 12; pt >= 6 && blatt.scrollHeight > blatt.clientHeight; pt--) g.style.fontSize = pt + 'pt';
   }
 
   // Vorschau an die Bildschirmbreite anpassen
@@ -202,6 +203,6 @@
   });
   window.addEventListener('resize', skalieren);
   zeichnen(); skalieren();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(skalieren);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { zeichnen(); skalieren(); });
 })();
 </script><footer class="sch-footer" id="kontakt"><div class="sch-footergrid"><div><h3>Kontakt</h3><p><strong>1. SC 1911 Heiligenstadt</strong></p><p>Leineberg 2<br>37308 Heilbad Heiligenstadt<br>Tel.: <a href="tel:+493606612202">03606 612202</a></p><p>Mail: <a href="mailto:info@sc1911-heiligenstadt.de">info@sc1911-heiligenstadt.de</a></p><p>Bürozeiten:</p><p>Di. &amp; Do.: 17.00 Uhr – 19.00 Uhr<br>sowie nach telefonischer Vereinbarung</p></div><div><table aria-label="Vereinsvorstand"><tbody><tr><td>Präsident:</td><td>Thadäus König</td></tr><tr><td>Vizepräsidenten:</td><td>Manuel Lubojanski<br>Christoph Rodenstock</td></tr><tr><td>Schatzmeister:</td><td>Sebastian Möhlhenrich</td></tr><tr><td>Kommunikation &amp; Medien:</td><td>Michael Apel</td></tr><tr><td>Geschäftsstellenleiter:</td><td>Uwe Meinold</td></tr></tbody></table></div><div><p>SC HEILIGENSTADT AUF SOCIAL MEDIA</p><div class="sch-footericons"><a href="https://www.facebook.com/1-SC-1911-Heiligenstadt-News-443349765710542/" aria-label="Facebook"><img src="../assets/offline/69cf8b9adfce3995e6.png" alt="Facebook"></a><a href="https://www.instagram.com/sc1911heiligenstadt/" aria-label="Instagram"><img src="../assets/offline/ba6b0935eb9a3b7a1c.png" alt="Instagram"></a><a class="sch-wa-placeholder" href="https://whatsapp.com/channel/0029Va8r82gKAwEqJpr6pf1o" rel="noopener" aria-label="WhatsApp-Kanal des 1. SC 1911 Heiligenstadt"><img src="../assets/whatsapp.svg?v=2" alt="WhatsApp"></a></div></div></div><div class="sch-socket"><span>© 2026 1. SC 1911 Heiligenstadt e. V.</span><span><a href="impressum.html">Impressum</a> · <a href="../seiten/datenschutz.html">Datenschutz</a></span></div></footer></body></html>
