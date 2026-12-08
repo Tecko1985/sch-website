@@ -662,3 +662,8 @@ h2 .tl-logo{margin-left:0}
 .tp-paar>span:first-child{justify-content:flex-end}
 .tp-paar>span:first-child>.tl-logo{margin-right:0}
 .tp-paar>span:last-child>.tl-logo{margin-left:0}
+/* Leitec Cup: Tabellen untereinander in voller Breite, Name komplett neben dem Logo */
+.tp-gruppen.tp-tabellen{grid-template-columns:1fr;gap:30px}
+.tp-tabelle .tp-tz{display:flex;align-items:center;gap:.5em}
+.tp-tabelle .tp-tz .tl-logo{margin:0}
+@media(min-width:600px){.tp-tabelle .tp-tz{white-space:nowrap}}
