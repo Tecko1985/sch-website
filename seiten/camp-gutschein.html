@@ -148,9 +148,14 @@
   };
   function $(id) { return document.getElementById(id); }
 
-  // Vorauswahl über den Link, z. B. camp-gutschein.html?paket=jahr
-  var p = new URLSearchParams(location.search).get('paket');
+  // Vorauswahl über den Link, auch aus der Camp-App:
+  // camp-gutschein.html?paket=jahr&fuer=Max&von=Oma%20und%20Opa
+  var q = new URLSearchParams(location.search), p = q.get('paket');
   if (p && PAKETE[p]) $('gs-f-paket').value = p;
+  [['fuer', 'gs-f-name'], ['von', 'gs-f-von']].forEach(function (x) {
+    var v = q.get(x[0]), el = $(x[1]);
+    if (v) el.value = v.trim().slice(0, el.maxLength > 0 ? el.maxLength : 60);
+  });
   // Namen aus der Camp-App: camp-gutschein.html?paket=jahr#fuer=Max&von=Oma
   // Hinter dem # geht nichts an den Server; danach verschwinden sie aus der Adresse.
   var namen = new URLSearchParams(location.hash.slice(1));
