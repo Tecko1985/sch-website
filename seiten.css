@@ -652,3 +652,13 @@ html.gl-offen{overflow:hidden}
 .fc-gold{background:#fbf0c9;color:#6b5205}
 .fc-stufe span{font:16px/1.45 'SCH Barlow',Arial,sans-serif}
 @media(max-width:600px){.fc-aktion{padding:22px 18px}.fc-seite .fc-intro{font-size:17px}}
+/* Leitec Cup: Vereinslogos (weiß) auf blauem Kreis */
+.tl-logo{display:inline-flex;align-items:center;justify-content:center;width:1.75em;height:1.75em;border-radius:50%;background:#1b2d4f;vertical-align:middle;flex:none;margin:0 .4em;box-sizing:border-box}
+.tl-logo img{width:74%;height:74%;object-fit:contain;display:block}
+.tp-tabelle .tl-logo,.tp-gruppe-karte .tl-logo,.tp-platzteam .tl-logo{margin-left:0}
+.tp-platzteam{display:inline-flex;align-items:center}
+h2 .tl-logo{margin-left:0}
+.tp-paar>span:first-child,.tp-paar>span:last-child{display:flex;align-items:center;gap:0;min-width:0}
+.tp-paar>span:first-child{justify-content:flex-end}
+.tp-paar>span:first-child>.tl-logo{margin-right:0}
+.tp-paar>span:last-child>.tl-logo{margin-left:0}
