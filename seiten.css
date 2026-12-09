@@ -672,4 +672,5 @@ h2 .tl-logo{margin-left:0}
 .tp-gruppe-karte .tp-tz .tl-logo{margin:0}
 @media(min-width:600px){.tp-gruppe-karte .tp-tz{white-space:nowrap}}
 .tp-gruppe-karte .tp-tz>span{line-height:1.25;padding:.2em 0}
-.sp-held img[src*="leitec-cup-kopf"]{object-position:center 22%}
+.sp-held img[src*="leitec-cup-kopf"]{object-position:center 3%}
+@media(min-width:768px){.sp-held:has(>img[src*="leitec-cup-kopf"]){min-height:clamp(340px,28vw,620px)}}
