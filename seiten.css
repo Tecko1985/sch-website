@@ -667,3 +667,8 @@ h2 .tl-logo{margin-left:0}
 .tp-tabelle .tp-tz{display:flex;align-items:center;gap:.5em}
 .tp-tabelle .tp-tz .tl-logo{margin:0}
 @media(min-width:600px){.tp-tabelle .tp-tz{white-space:nowrap}}
+/* Leitec Cup: Gruppen-Karten untereinander, Name komplett neben dem Logo */
+.tp-gruppe-karte .tp-tz{display:inline-flex;align-items:center;gap:.5em;vertical-align:middle}
+.tp-gruppe-karte .tp-tz .tl-logo{margin:0}
+@media(min-width:600px){.tp-gruppe-karte .tp-tz{white-space:nowrap}}
+.tp-gruppe-karte .tp-tz>span{line-height:1.25;padding:.2em 0}
