@@ -111,7 +111,11 @@
       // ein negativer Rand und `margin:auto` sich gegenseitig ausschließen.
       '#fc-popup-wurzel .fc-pop-bildbox{margin:0 -22px 12px;text-align:center}',
       // Beim ERSTEN Camp schliesst das Plakat buendig an den blauen Kopf an.
-      '#fc-popup-wurzel .fc-pop-camp:first-of-type .fc-pop-bildbox{margin-top:-18px}',
+      '#fc-popup-wurzel .fc-pop-camp:first-of-type .fc-pop-bildbox,#fc-popup-wurzel .fc-pop-plakat{margin-top:-18px}',
+      '#fc-popup-wurzel .fc-pop-plakat{margin-bottom:14px}',
+      '#fc-popup-wurzel .fc-pop-zeile{display:flex;align-items:center;justify-content:space-between;gap:12px}',
+      '#fc-popup-wurzel .fc-pop-zeile .fc-pop-zeit,#fc-popup-wurzel .fc-pop-zeile .fc-pop-frei{margin-bottom:0}',
+      '#fc-popup-wurzel .fc-pop-zeile .fc-pop-btn{flex:none;margin:0}',
       '#fc-popup-wurzel .fc-pop-bild{display:inline-block;vertical-align:top;',
       'max-width:100%;max-height:62vh;width:auto;height:auto}',
       '#fc-popup-wurzel .fc-pop-name{font-size:17px;font-weight:700;color:#1b2d4f;margin-bottom:3px}',
@@ -192,38 +196,37 @@
     wurzel.setAttribute("aria-label", "Anmeldung zum Fußballcamp");
 
     var ids = camps.map(function (c) { return c.token; });
-    var mehrere = camps.length > 1;
 
     wurzel.innerHTML =
       '<div class="fc-pop">' +
         '<div class="fc-pop-kopf">' +
-          '<h2 id="fc-pop-kopf-titel" tabindex="-1">' + (mehrere ? "Unsere Fußballcamps" : "Unser Fußballcamp") + '</h2>' +
+          '<h2 id="fc-pop-kopf-titel" tabindex="-1">' + "Ab ins Fußballcamp 2027!" + '</h2>' +
           '<button type="button" class="fc-pop-zu" aria-label="Schließen">&times;</button>' +
         '</div>' +
         '<div class="fc-pop-body">' +
-          camps.map(function (c, i) {
+          // Kurzfassung (Wunsch 09.12.2026: wenig Text): Plakat, je Camp eine
+          // Zeile mit Name und Termin plus Knopf. Einzelheiten stehen auf der
+          // Anmeldeseite. Hinweis nur, wenn ein Camp voll oder fast voll ist.
+          (PLAKAT && !camps.some(function (k) { return k.bildId; })
+            ? '<div class="fc-pop-bildbox fc-pop-plakat"><img class="fc-pop-bild" alt="Fußball- und Torwartcamps 2027 mit Alexander Ludwig: Ostern, Sommer und Herbst im Gesundbrunnenstadion" src="' + esc(PLAKAT) + '"></div>'
+            : "") +
+          camps.map(function (c) {
             var voll = !!c.voll;
             var bild = c.token && c.bildId
               ? '<div class="fc-pop-bildbox"><img class="fc-pop-bild" alt="" src="' +
                   esc(BILD_BASIS + encodeURIComponent(c.token) + "/" + encodeURIComponent(c.bildId)) + '"></div>'
-              : (i === 0 && PLAKAT && !camps.some(function (k) { return k.bildId; })
-                  ? '<div class="fc-pop-bildbox"><img class="fc-pop-bild" alt="Fußball- und Torwartcamps 2027 mit Alexander Ludwig: Ostern, Sommer und Herbst im Gesundbrunnenstadion" src="' + esc(PLAKAT) + '"></div>'
-                  : "");
+              : "";
+            var hinweis = voll ? "Ausgebucht &ndash; Warteliste"
+              : (c.frei !== undefined && c.frei <= 10 ? "Nur noch " + c.frei + (c.frei === 1 ? " Platz" : " Plätze") + " frei" : "");
             return '<div class="fc-pop-camp">' +
               bild +
-              '<div class="fc-pop-name">' + esc(c.name) + '</div>' +
-              '<div class="fc-pop-zeit">' + esc(bereich(c.vonDatum, c.bisDatum)) +
-                (c.ort ? " &middot; " + esc(c.ort) : "") +
-                (c.preis ? " &middot; " + esc(euro(c.preis)) : "") + '</div>' +
-              (fruehHinweis(c) ? '<div class="fc-pop-frueh">' + esc(fruehHinweis(c)) + '</div>' : "") +
-              (c.kurzbeschreibung ? '<div class="fc-pop-text">' + esc(c.kurzbeschreibung) + '</div>' : "") +
-              '<div class="fc-pop-frei' + (voll ? ' voll' : '') + '">' +
-                (voll ? "Ausgebucht &mdash; Anmeldung auf die Warteliste möglich"
-                      : (c.frei !== undefined && c.frei <= 10 ? "Nur noch " + c.frei + (c.frei === 1 ? " Platz" : " Plätze") + " frei"
-                                                              : "Anmeldung offen")) +
+              '<div class="fc-pop-zeile"><div>' +
+                '<div class="fc-pop-name">' + esc(c.name) + '</div>' +
+                '<div class="fc-pop-zeit">' + esc(bereich(c.vonDatum, c.bisDatum)) + '</div>' +
+                (hinweis ? '<div class="fc-pop-frei' + (voll ? ' voll' : '') + '">' + hinweis + '</div>' : "") +
               '</div>' +
               '<a class="fc-pop-btn" href="' + esc(BASIS + "anmeldung.html?c=" + encodeURIComponent(c.token)) + '">' +
-                (voll ? "Auf die Warteliste" : "Jetzt anmelden") + '</a>' +
+                (voll ? "Warteliste" : "Platz sichern") + '</a></div>' +
             '</div>';
           }).join("") +
           '<button type="button" class="fc-pop-spaeter">Nicht mehr anzeigen</button>' +
