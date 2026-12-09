@@ -31,6 +31,11 @@
   var SPEICHER = "fc_popup_zu";
   var RUHE_TAGE = 7;
   var BESUCH = "fc_popup_besuch";
+  // Plakat für alle Camps, solange in der App kein Camp ein eigenes Bild hat.
+  // Liegt neben diesem Skript (assets/fenster/); die Adresse kommt aus dem
+  // eigenen <script src>, damit es von / und /neu/ aus gleich funktioniert.
+  var PLAKAT = "";
+  try { PLAKAT = new URL("camp-plakat.webp?v=1", document.currentScript.src).href; } catch (_) { /* dann ohne Plakat */ }
 
   // Zweimal eingebaut (etwa in Kopf- und Fußbereich der Vorlage) darf nicht
   // zwei Fenster erzeugen.
@@ -196,12 +201,14 @@
           '<button type="button" class="fc-pop-zu" aria-label="Schließen">&times;</button>' +
         '</div>' +
         '<div class="fc-pop-body">' +
-          camps.map(function (c) {
+          camps.map(function (c, i) {
             var voll = !!c.voll;
             var bild = c.token && c.bildId
               ? '<div class="fc-pop-bildbox"><img class="fc-pop-bild" alt="" src="' +
                   esc(BILD_BASIS + encodeURIComponent(c.token) + "/" + encodeURIComponent(c.bildId)) + '"></div>'
-              : "";
+              : (i === 0 && PLAKAT && !camps.some(function (k) { return k.bildId; })
+                  ? '<div class="fc-pop-bildbox"><img class="fc-pop-bild" alt="Fußball- und Torwartcamps 2027 mit Alexander Ludwig: Ostern, Sommer und Herbst im Gesundbrunnenstadion" src="' + esc(PLAKAT) + '"></div>'
+                  : "");
             return '<div class="fc-pop-camp">' +
               bild +
               '<div class="fc-pop-name">' + esc(c.name) + '</div>' +
