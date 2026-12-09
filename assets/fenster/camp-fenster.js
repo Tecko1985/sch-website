@@ -30,6 +30,7 @@
   var BILD_BASIS = GATEWAY + "/camp-bild/";
   var SPEICHER = "fc_popup_zu";
   var RUHE_TAGE = 7;
+  var BESUCH = "fc_popup_besuch";
 
   // Zweimal eingebaut (etwa in Kopf- und Fußbereich der Vorlage) darf nicht
   // zwei Fenster erzeugen.
@@ -224,6 +225,9 @@
 
     function zu(dauerhaft) {
       if (dauerhaft) merken(ids);
+      // Auch × / Rand / Escape: für den laufenden Besuch nicht noch einmal
+      // zeigen (nur beim ersten Aufruf der Startseite, Wunsch vom 09.12.2026).
+      try { window.sessionStorage.setItem(BESUCH, "1"); } catch (_) { /* still */ }
       if (wurzel.parentNode) wurzel.parentNode.removeChild(wurzel);
       document.removeEventListener("keydown", beiTaste);
       document.removeEventListener("keydown", fcFokusFalle);
@@ -311,6 +315,7 @@
   }
 
   function los() {
+    try { if (window.sessionStorage.getItem(BESUCH)) return; } catch (_) { /* still */ }
     var merk = gemerkt();
 
     // POST statt GET: der Worker nimmt seine Aktionen als JSON im Körper
