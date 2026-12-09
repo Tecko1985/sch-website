@@ -35,6 +35,7 @@
   // Liegt neben diesem Skript (assets/fenster/); die Adresse kommt aus dem
   // eigenen <script src>, damit es von / und /neu/ aus gleich funktioniert.
   var PLAKAT = "";
+  var CAMPSEITE = "https://www.sc1911-heiligenstadt.de/seiten/fussballcamp.html";
   try { PLAKAT = new URL("camp-plakat.webp?v=1", document.currentScript.src).href; } catch (_) { /* dann ohne Plakat */ }
 
   // Zweimal eingebaut (etwa in Kopf- und Fußbereich der Vorlage) darf nicht
@@ -112,7 +113,9 @@
       '#fc-popup-wurzel .fc-pop-bildbox{margin:0 -22px 12px;text-align:center}',
       // Beim ERSTEN Camp schliesst das Plakat buendig an den blauen Kopf an.
       '#fc-popup-wurzel .fc-pop-camp:first-of-type .fc-pop-bildbox,#fc-popup-wurzel .fc-pop-plakat{margin-top:-18px}',
-      '#fc-popup-wurzel .fc-pop-plakat{margin-bottom:14px}',
+      '#fc-popup-wurzel .fc-pop-plakat{display:block;margin-bottom:16px}',
+      '#fc-popup-wurzel .fc-pop-btn.fc-pop-gross{display:block;text-align:center;font-size:17px;padding:14px 20px}',
+      '#fc-popup-wurzel .fc-pop-gross+.fc-pop-spaeter{display:flex;margin:6px auto 0}',
       '#fc-popup-wurzel .fc-pop-zeile{display:flex;align-items:center;justify-content:space-between;gap:12px}',
       '#fc-popup-wurzel .fc-pop-zeile .fc-pop-zeit,#fc-popup-wurzel .fc-pop-zeile .fc-pop-frei{margin-bottom:0}',
       '#fc-popup-wurzel .fc-pop-zeile .fc-pop-btn{flex:none;margin:0}',
@@ -207,28 +210,12 @@
           // Kurzfassung (Wunsch 09.12.2026: wenig Text): Plakat, je Camp eine
           // Zeile mit Name und Termin plus Knopf. Einzelheiten stehen auf der
           // Anmeldeseite. Hinweis nur, wenn ein Camp voll oder fast voll ist.
-          (PLAKAT && !camps.some(function (k) { return k.bildId; })
-            ? '<div class="fc-pop-bildbox fc-pop-plakat"><img class="fc-pop-bild" alt="Fußball- und Torwartcamps 2027 mit Alexander Ludwig: Ostern, Sommer und Herbst im Gesundbrunnenstadion" src="' + esc(PLAKAT) + '"></div>'
+          (PLAKAT
+            ? '<a class="fc-pop-bildbox fc-pop-plakat" href="' + esc(CAMPSEITE) + '"><img class="fc-pop-bild" alt="Fußball- und Torwartcamps 2027 mit Alexander Ludwig: Ostern, Sommer und Herbst im Gesundbrunnenstadion" src="' + esc(PLAKAT) + '"></a>'
             : "") +
-          camps.map(function (c) {
-            var voll = !!c.voll;
-            var bild = c.token && c.bildId
-              ? '<div class="fc-pop-bildbox"><img class="fc-pop-bild" alt="" src="' +
-                  esc(BILD_BASIS + encodeURIComponent(c.token) + "/" + encodeURIComponent(c.bildId)) + '"></div>'
-              : "";
-            var hinweis = voll ? "Ausgebucht &ndash; Warteliste"
-              : (c.frei !== undefined && c.frei <= 10 ? "Nur noch " + c.frei + (c.frei === 1 ? " Platz" : " Plätze") + " frei" : "");
-            return '<div class="fc-pop-camp">' +
-              bild +
-              '<div class="fc-pop-zeile"><div>' +
-                '<div class="fc-pop-name">' + esc(c.name) + '</div>' +
-                '<div class="fc-pop-zeit">' + esc(bereich(c.vonDatum, c.bisDatum)) + '</div>' +
-                (hinweis ? '<div class="fc-pop-frei' + (voll ? ' voll' : '') + '">' + hinweis + '</div>' : "") +
-              '</div>' +
-              '<a class="fc-pop-btn" href="' + esc(BASIS + "anmeldung.html?c=" + encodeURIComponent(c.token)) + '">' +
-                (voll ? "Warteliste" : "Platz sichern") + '</a></div>' +
-            '</div>';
-          }).join("") +
+          // Nur noch ein Knopf zur Camp-Seite (Wunsch 09.12.2026). Erscheint
+          // weiterhin nur, solange in der App mindestens ein Camp offen ist.
+          '<a class="fc-pop-btn fc-pop-gross" href="' + esc(CAMPSEITE) + '">Jetzt Platz sichern</a>' +
           '<button type="button" class="fc-pop-spaeter">Nicht mehr anzeigen</button>' +
         '</div>' +
       '</div>';
@@ -302,7 +289,7 @@
       // bliebe sonst ein leerer Kasten samt seinem Abstand nach unten.
       function weg() {
         var box = img.parentNode;
-        if (box && box.className === "fc-pop-bildbox" && box.parentNode) box.parentNode.removeChild(box);
+        if (box && /(^| )fc-pop-bildbox( |$)/.test(box.className) && box.parentNode) box.parentNode.removeChild(box);
         else if (box) box.removeChild(img);
       }
       img.addEventListener("error", weg);
