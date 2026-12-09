@@ -12,14 +12,14 @@
   "ort": "Lorenz-Kellner-Sporthalle, Heilbad Heiligenstadt",
   "spielzeit": 12,
   "teams": [
-    {"id": "0", "name": "1. SC 1911 Heiligenstadt II", "group": "A"},
-    {"id": "1", "name": "SV Germania Wüstheuterode", "group": "A"},
-    {"id": "2", "name": "FSV Birkenfelde", "group": "A"},
-    {"id": "3", "name": "SG TSV Aufbau 1952 Heiligenstadt", "group": "A"},
-    {"id": "4", "name": "1. SC 1911 Heiligenstadt", "group": "B"},
-    {"id": "5", "name": "1. SC 1911 Heiligenstadt U19", "group": "B"},
-    {"id": "6", "name": "DJK Arenshausen", "group": "B"},
-    {"id": "7", "name": "SV Grün-Weiß Siemerode", "group": "B"}
+    {"id": "0", "name": "1. SC 1911 Heiligenstadt II", "group": "A", "pos": 0},
+    {"id": "1", "name": "SV Germania Wüstheuterode", "group": "B", "pos": 1},
+    {"id": "2", "name": "FSV Birkenfelde", "group": "A", "pos": 3},
+    {"id": "3", "name": "SG TSV Aufbau 1952 Heiligenstadt", "group": "B", "pos": 3},
+    {"id": "4", "name": "1. SC 1911 Heiligenstadt", "group": "B", "pos": 0},
+    {"id": "5", "name": "1. SC 1911 Heiligenstadt U19", "group": "A", "pos": 1},
+    {"id": "6", "name": "DJK Arenshausen", "group": "B", "pos": 2},
+    {"id": "7", "name": "SV Grün-Weiß Siemerode", "group": "A", "pos": 2}
   ]
 }
 </script>
@@ -38,12 +38,17 @@
     return f ? '<span class="tl-logo"><img src="../assets/turniere/leitec-logos/' + f + '.webp" alt=""></span>' : '';
   }
 
-  // Spielplan wie in der Hallensteuerung (LEITEC-CUP/server.py initial): Gruppen im Wechsel, dann Finalrunde
+  // Reihenfolge innerhalb der Gruppe (pos), wie in der Hallensteuerung
+  function gruppe(teams, g) {
+    return teams.filter(function (t) { return t.group === g; })
+      .sort(function (a, b) { return (a.pos != null ? a.pos : +a.id % 4) - (b.pos != null ? b.pos : +b.id % 4); });
+  }
+  // Spielplan wie in der Hallensteuerung (LEITEC-CUP/server.py gruppenspiele): Gruppen im Wechsel, dann Finalrunde
   function grundplan() {
-    var m = [];
+    var m = [], G = { A: gruppe(D.teams, 'A'), B: gruppe(D.teams, 'B') };
     [[0, 1], [2, 3], [0, 2], [1, 3], [0, 3], [1, 2]].forEach(function (p) {
-      [['A', 0], ['B', 4]].forEach(function (g) {
-        m.push({ id: String(m.length), round: 'Gruppe ' + g[0], home: String(p[0] + g[1]), away: String(p[1] + g[1]), score: [0, 0], pen: [0, 0], done: false });
+      ['A', 'B'].forEach(function (g) {
+        m.push({ id: String(m.length), round: 'Gruppe ' + g, home: G[g][p[0]].id, away: G[g][p[1]].id, score: [0, 0], pen: [0, 0], done: false });
       });
     });
     ['Halbfinale 1', 'Halbfinale 2', 'Platz 3 · 9-Meter', 'Finale'].forEach(function (r) {
@@ -113,7 +118,7 @@
     if (fs) platz.push([1, fs], [2, fs === f.home ? f.away : f.home]);
     if (ps) platz.push([3, ps], [4, ps === p3.home ? p3.away : p3.home]);
     var gruppen = ['A', 'B'].map(function (g) {
-      return '<div class="tp-gruppe-karte"><h3>Gruppe ' + g + '</h3><ol>' + S.teams.filter(function (t) { return t.group === g; })
+      return '<div class="tp-gruppe-karte"><h3>Gruppe ' + g + '</h3><ol>' + gruppe(S.teams, g)
         .map(function (t) { return '<li><span class="tp-tz">' + logo(t.name) + '<span>' + eh(t.name) + '</span></span></li>'; }).join('') + '</ol></div>';
     }).join('');
     document.querySelector('[data-tp-plan]').innerHTML =
