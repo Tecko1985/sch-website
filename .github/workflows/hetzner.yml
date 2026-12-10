@@ -1,0 +1,146 @@
+# Echte Seite auf den Hetzner-Webspace (www.sc1911-heiligenstadt.de) bauen und hochladen.
+# Wird nur aus seite.yml aufgerufen (workflow_call), zweimal mit verschiedenem Zeitpunkt:
+#   hetzner-schnell  Push / per Hand: SOFORT, parallel zum Pages-Bau (10.12.2026: vorher wartete die echte
+#                    Seite 3-5 Minuten auf die Nebenkopie bei GitHub Pages, obwohl sie nichts daraus braucht
+#                    ausser den Instagram-Karten, und die liegen bei einem Push ohnehin unveraendert auf Pages).
+#   hetzner-geplant  Zeitplan: wie bisher NACH dem Pages-Bau und nur, wenn der neue Instagram-Daten
+#                    veroeffentlicht hat -- live-bauen holt die Instagram-Karten von Pages (umzug.py VORSCHAU).
+# Keine eigene concurrency: der Aufrufer (Gruppe "pages", queue: max) laesst ohnehin nur einen Lauf zur Zeit zu.
+name: Hetzner hochladen
+
+on:
+  workflow_call:
+    secrets:
+      HETZNER_SSH_KEY:
+        required: true
+
+permissions: {}
+
+jobs:
+  # Test-Kopie auf dem Webspace bei Hetzner: www.sc1911-heiligenstadt.de/neu-test/ (UMZUG.md).
+  # EIGENER Job (Bugjagd 16.11.2026 H2-1): Im Job "bauen" laufen Skripte aus dem Repo (werkzeuge/,
+  # .github/instagram.py), die jeder mit Schreibrecht aendern kann -- ein geaendertes Skript koennte ueber
+  # GITHUB_PATH/GITHUB_ENV spaetere Schritte unterwandern. Darum kommt HETZNER_SSH_KEY nur in diesen Job:
+  # kein checkout, kein Repo-Code, nur das fertige Pages-Artefakt herunterladen, entpacken, rsync.
+  # Das WordPress daneben bleibt unberuehrt; --delete wirkt nur im Ordner neu-test.
+  # Tut nichts, solange das Secret HETZNER_SSH_KEY fehlt. Host-Schluessel fest eingetragen
+  # (ssh-keyscan -p 222 dedi1977.your-server.de, 16.11.2026), kein blindes Vertrauen.
+  # .htaccess bleibt draussen: ihre Weiterleitungen gelten erst fuer die echte Seite im Hauptordner.
+  # Symlinks werden nicht mitgenommen (rsync ohne -l).
+  # Seit dem Umzug (17.11.2026) ist der Hetzner-Webspace die echte Seite. Drei Jobs, damit der Server-Schluessel
+  # NIE im selben Job wie Repo-Code steht (Bugjagd 16.11. H2-1/WS-1: Repo-Code koennte ihn sonst aus dem
+  # Speicher des Runners lesen):
+  #   hetzner-2025  Schluessel, KEIN Repo-Code: Beitraege aus 2025 vom Server (~/beitraege-2025) holen.
+  #                 Sie liegen nicht im oeffentlichen Repo; als Artefakt (1 Tag) sind sie nicht oeffentlicher als
+  #                 auf der Seite selbst, wo sie ohnehin stehen.
+  #   live-bauen    Repo-Code, KEIN Schluessel: werkzeuge/umzug.py live (Repo + Redaktion + 2025er).
+  #   hetzner       Schluessel, KEIN Repo-Code: fertige Seite nach public_html, .htaccess bleibt auf dem Server.
+  hetzner-2025:
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: Beitraege aus 2025 holen
+        env:
+          HETZNER_SSH_KEY: ${{ secrets.HETZNER_SSH_KEY }}
+        run: |
+          if [ -z "$HETZNER_SSH_KEY" ]; then echo "::error::Kein HETZNER_SSH_KEY"; exit 1; fi
+          install -m 600 /dev/null "$RUNNER_TEMP/hetzner"
+          printf '%s\n' "$HETZNER_SSH_KEY" > "$RUNNER_TEMP/hetzner"
+          echo '[dedi1977.your-server.de]:222 ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC8yCL+qtrE6fn3yHRsto9z6C/Y6q4S7K4G7mdOTI9q51ZPRZAayP3jHoUnqbYOgtaJQrkcdRqJ3GOW7wMh2Y6jLCSmRoVIBqNmtNPdLIXvWmVfJapXExf30SRb0cIAgtbGx30+ejY5GvgJiQyxdQen563yVc0E/dIWfgXlrXJFwS5RbA7mJQ5NtB2TQs38HH8U1uVLVBJ4knFP2ga3E00+lRvnedXhMeFZx+bXwuAf0CBd8ZZDBGPtgC7wZM8z4uY0HFhK9hUgB4k/cM+tK/u8XIJwTXxn8/P2kz49RUNgEEcPnd5l3BcEHpIr/FO+UFWFmovmsC3CbG9eimJy7wcp' > "$RUNNER_TEMP/known_hosts"
+          rsync -rt -e "ssh -p 222 -i $RUNNER_TEMP/hetzner -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts -o StrictHostKeyChecking=yes"             "sccnld@dedi1977.your-server.de:beitraege-2025/" "$RUNNER_TEMP/b2025/"
+          rm -f "$RUNNER_TEMP/hetzner"
+          test -f "$RUNNER_TEMP/b2025/seiten/news.html" || { echo "::error::2025er unvollstaendig"; exit 1; }
+          echo "$(find "$RUNNER_TEMP/b2025" -type f | wc -l) Dateien"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: beitraege-2025
+          path: ${{ runner.temp }}/b2025
+          retention-days: 1
+          if-no-files-found: error
+
+  live-bauen:
+    needs: [hetzner-2025]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: beitraege-2025
+          path: ${{ github.workspace }}/../_umzug/beitraege-2025
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet pillow==12.3.0 numpy==2.2.6 tzdata==2026.4
+      - name: Echte Seite bauen
+        run: |
+          python werkzeuge/umzug.py live "$RUNNER_TEMP/seite"
+          n=$(find "$RUNNER_TEMP/seite" -type f | wc -l)
+          echo "$n Dateien"
+          if [ "$n" -lt 3000 ]; then echo "::error::Nur $n Dateien gebaut"; exit 1; fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: seite-live
+          path: ${{ runner.temp }}/seite
+          retention-days: 1
+          if-no-files-found: error
+
+  hetzner:
+    needs: [live-bauen]
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: seite-live
+          path: ${{ runner.temp }}/seite
+      # Gesamtpruefung 22.11.2026 WS-1: Hetzner fuehrt in public_html PHP aus. Das Artefakt baut Repo-Code
+      # (live-bauen) -- wer auf main schreiben kann (auch ein Redaktions-Token), koennte sonst eine .php
+      # einschleusen, die als Konto sccnld laeuft (gleiche Reichweite wie der Schluessel). Darum hier, ohne
+      # Repo-Code und VOR dem Schluessel: Dateien, die der Server ausfuehren oder als Einstellung lesen kann,
+      # nur nach Positivliste mit festem SHA-256 (Inhalt wie im Repo, LF). Wer mail/profil.php oder
+      # autodiscover/autodiscover.php aendert, traegt den neuen Hash hier ein (das braucht Workflow-Recht).
+      # Jede andere solche Datei (neue .php, .phtml, .htaccess in Unterordnern, .user.ini ...) bricht ab.
+      - name: Nur erlaubte Server-Dateien
+        run: |
+          cd "$RUNNER_TEMP/seite"
+          fehler=0
+          while IFS= read -r -d '' f; do
+            f=${f#./}
+            case "$f" in
+              mail/profil.php) soll=c34c2f51ef11afdb11da2a3c8c11c7acca0a390b7199f83496e1d5de50392c27 ;;
+              autodiscover/autodiscover.php) soll=46df28d7a74ebee7420bb12e9fb6f013cb16d01724c44806e3fec5652aaf5b6c ;;
+              # Besucherstatistik (23.11.2026): Zähler und Abfrage für die Redaktion, Daten in ~/statistik-daten
+              statistik/zaehlen.php) soll=6e3b2b3718e058ae7a7f9d3b479b06a46ed31ab18b1ecdb12da1f79338d5b669 ;;
+              statistik/daten.php) soll=84dfb6e81e7fd11da58768a83bc79312d63a2465026cb1945b2c9c868851619c ;;
+              # Leitec Cup 2027 (01.12.2026): Turnierstand und Aufstellungen zwischen Hallensteuerung und Website
+              leitec/api.php) soll=ccf9866c37ba9ef0129a19a4c1ff3960712cff0a77681225a18859b7596b7ea1 ;;
+              *) echo "::error::Nicht erlaubt im Webordner: $f"; fehler=1; continue ;;
+            esac
+            ist=$(sha256sum "$f" | cut -d' ' -f1)
+            if [ "$ist" != "$soll" ]; then echo "::error::$f geaendert (sha256 $ist) -- Hash im Job hetzner (seite.yml) pruefen"; fehler=1; fi
+          done < <(find . \( -iname '*.php*' -o -iname '*.phtml*' -o -iname '*.phar*' -o -iname '*.pht' -o -iname '*.phps' \
+            -o -iname '*.cgi' -o -iname '*.pl' -o -iname '*.py' -o -iname '*.sh' -o -iname '*.shtml' -o -iname '*.shtm' -o -iname '*.stm' \
+            -o -iname '.htaccess' -o -iname '.htpasswd' -o -iname '.user.ini' -o -iname 'php.ini' \) -print0)
+          if [ "$fehler" != 0 ]; then echo "::error::Nichts hochgeladen."; exit 1; fi
+          echo "Nur erlaubte Server-Dateien."
+      - name: Echte Seite zu Hetzner
+        env:
+          HETZNER_SSH_KEY: ${{ secrets.HETZNER_SSH_KEY }}
+          ZIEL: public_html/
+        run: |
+          if [ -z "$HETZNER_SSH_KEY" ]; then echo "::error::Kein HETZNER_SSH_KEY"; exit 1; fi
+          n=$(find "$RUNNER_TEMP/seite" -type f | wc -l)
+          echo "$n Dateien"
+          if [ "$n" -lt 3000 ]; then echo "::error::Nur $n Dateien -- nichts hochgeladen"; exit 1; fi
+          install -m 600 /dev/null "$RUNNER_TEMP/hetzner"
+          printf '%s\n' "$HETZNER_SSH_KEY" > "$RUNNER_TEMP/hetzner"
+          echo '[dedi1977.your-server.de]:222 ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQC8yCL+qtrE6fn3yHRsto9z6C/Y6q4S7K4G7mdOTI9q51ZPRZAayP3jHoUnqbYOgtaJQrkcdRqJ3GOW7wMh2Y6jLCSmRoVIBqNmtNPdLIXvWmVfJapXExf30SRb0cIAgtbGx30+ejY5GvgJiQyxdQen563yVc0E/dIWfgXlrXJFwS5RbA7mJQ5NtB2TQs38HH8U1uVLVBJ4knFP2ga3E00+lRvnedXhMeFZx+bXwuAf0CBd8ZZDBGPtgC7wZM8z4uY0HFhK9hUgB4k/cM+tK/u8XIJwTXxn8/P2kz49RUNgEEcPnd5l3BcEHpIr/FO+UFWFmovmsC3CbG9eimJy7wcp' > "$RUNNER_TEMP/known_hosts"
+          rsync -rt --delete --exclude /.htaccess --exclude '/google*.html' --exclude /.well-known/             -e "ssh -p 222 -i $RUNNER_TEMP/hetzner -o UserKnownHostsFile=$RUNNER_TEMP/known_hosts -o StrictHostKeyChecking=yes"             "$RUNNER_TEMP/seite/" "sccnld@dedi1977.your-server.de:$ZIEL"
+          rm -f "$RUNNER_TEMP/hetzner"
+          echo "Live unter https://www.sc1911-heiligenstadt.de/"
