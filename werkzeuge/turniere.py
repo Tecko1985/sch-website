@@ -518,6 +518,18 @@ def cup_seite(vorlage, cup, liste):
         + '<p><a href="termine.html">Alle Termine</a> · <a href="spiele.html">Alle Spiele</a></p>\n</article>')
     beschreibung = f'{cup["titel"]}: alle Turniere, Teilnehmer, Spielpläne und Ergebnisse.'
     s = _rahmen(vorlage, inhalt, cup["titel"], beschreibung, cup["datei"])
+    k = cup.get("kopf")
+    if k:  # eigener Kopf wie beim Leitec Cup: Hintergrundbild, Dachzeile, Schriftzug als Grafik
+        alt = re.search(r'<div class="sch-reporthero sp-held">.*?</div></div>', s, re.S)
+        if alt:
+            neu = (f'<div class="sch-reporthero sp-held lw-held"><img src="../{e(k["bild"])}" alt="">'
+                   f'<div><span>{e(k.get("dachzeile") or "Turnier")}</span>'
+                   f'<h1 class="sp-schriftzug"><img src="../{e(k["schriftzug"])}" alt="{e(cup["titel"])}"'
+                   f' width="{k["breite"]}" height="{k["hoehe"]}"></h1>'
+                   + (f'<p class="lw-zusatz">{e(k["zusatz"])}</p>' if k.get("zusatz") else "")
+                   + (f'<p class="lw-marke">{e(k["marke"])}</p>' if k.get("marke") else "")
+                   + '</div></div>')
+            s = s[:alt.start()] + neu + s[alt.end():]
     if any(t.get("meinturnierplan") for t in liste) or cup.get("stream"):
         s = s.replace("</body>", LIVE_SKRIPT + "</body>", 1)
     if b:  # Vorschaubild beim Teilen

@@ -8,6 +8,15 @@
    "breite": 1600,
    "hoehe": 900
   },
+  "kopf": {
+   "bild": "assets/seiten/laerz-weiss-cup-kopf.webp",
+   "schriftzug": "assets/turniere/laerz-weiss-weiss.webp",
+   "breite": 1499,
+   "hoehe": 370,
+   "dachzeile": "Hallenturnier · 12./13. Dezember 2026",
+   "zusatz": "Hallencup 2026",
+   "marke": "mit Rundumbande"
+  },
   "einleitung": [
    "Am dritten Adventswochenende wird die Lorenz-Kellner-Sporthalle zur Bühne für den Nachwuchsfußball: 21 Mannschaften aus Thüringen, Niedersachsen, Hessen und Sachsen-Anhalt spielen an zwei Turniertagen um den Lärz & Weiß Cup.",
    "Neu in diesem Jahr: Gespielt wird zum ersten Mal mit Rundumbande. Kein Seitenaus, kaum Unterbrechungen, schnelles Spiel über die Bande – für Spieler und Zuschauer noch mehr Tempo und Spannung."

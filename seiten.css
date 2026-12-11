@@ -708,3 +708,10 @@ h2 .tl-logo{margin-left:0}
 .tm-livepunkt{width:10px;height:10px;border-radius:50%;background:#e53935;animation:tm-puls 1.4s infinite}
 @keyframes tm-puls{50%{opacity:.25}}
 @media(prefers-reduced-motion:reduce){.tm-livepunkt{animation:none}}
+/* Lärz & Weiß Cup: Kopf wie Leitec Cup */
+.lw-held h1.sp-schriftzug img{width:min(460px,78%)}
+.lw-held .lw-zusatz{margin:14px 0 0;font:300 clamp(30px,4.6vw,58px)/1 'SCH Barlow',Arial,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#fff}
+.lw-held .lw-marke{display:inline-block;margin:12px 0 0;padding:6px 18px;border-radius:999px;background:#f39200;color:#fff;font:700 clamp(15px,1.8vw,20px)/1.2 'SCH Barlow',Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;transform:rotate(-3deg);transform-origin:left center}
+.lw-held::after{background:linear-gradient(0deg,#0b1a38b3,#0b1a3800 75%)}
+@media(min-width:768px){.lw-held{min-height:clamp(340px,26vw,520px)}}
+.lw-held>img{object-position:center bottom}
