@@ -140,9 +140,16 @@ TURNIERE = os.path.join(REPO, "inhalte", "turniere.json")
 def eigene_turniere(vorlage, heute, ordner=None):
     """Selbst ausgerichtete Turniere (inhalte/turniere.json, z. B. Lärz & Weiß Cup): Seite schreiben und
     als Turnier-Eintrag für die Termine liefern."""
+    import json
     import turniere
+    try:
+        cups = json.load(open(CUPS, encoding="utf-8"))
+    except (OSError, ValueError):
+        cups = {}
     aus = []
     for t in turniere.eigene_turniere(TURNIERE):
+        if t.get("cup") in cups:  # Verweis auf die Cup-Übersicht oben auf der Turnierseite
+            t["cup_seite"] = (cups[t["cup"]]["datei"], cups[t["cup"]]["titel"])
         if (t.get("bis") or t["datum"]) < heute:
             continue
         z = {"datum": t["datum"], "zeit": t["zeit"], "label": t["label"], "wettbewerb": t["name"], "ort": t["ort"],
@@ -159,7 +166,32 @@ def eigene_turniere(vorlage, heute, ordner=None):
             open(pfad, "w", encoding="utf-8").write(neu)
         z["seite"] = datei
         aus.append(z)
+    cup_seiten(vorlage, heute, ordner)
     return aus
+
+
+CUPS = os.path.join(REPO, "inhalte", "cups.json")
+
+
+def cup_seiten(vorlage, heute, ordner=None):
+    """Übersichtsseite je Cup (inhalte/cups.json), solange eines seiner Turniere (turniere.json, "cup") nicht vorbei ist."""
+    import json
+    import turniere
+    try:
+        cups = json.load(open(CUPS, encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    alle = turniere.eigene_turniere(TURNIERE)
+    for schluessel, cup in cups.items():
+        liste = [t for t in alle if t.get("cup") == schluessel]
+        if not liste or max((t.get("bis") or t["datum"]) for t in liste) < heute:
+            continue
+        pfad = os.path.join(ordner or os.path.join(REPO, "seiten"), cup["datei"])
+        neu = turniere.cup_seite(vorlage, cup, liste)
+        alt = open(pfad, encoding="utf-8").read() if os.path.exists(pfad) else ""
+        if re.sub(STAND, "", alt) != re.sub(STAND, "", neu):
+            open(pfad, "w", encoding="utf-8").write(neu)
+            print(f"  Cup-Seite {cup['datei']}")
 
 
 def turnierseiten(spiele, vorlage, heute):

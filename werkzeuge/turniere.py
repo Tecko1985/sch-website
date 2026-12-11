@@ -164,6 +164,30 @@ def seite(vorlage, z, plan, vollstaendig, extra=""):
         tag = f"{d.day}. {MONATE[d.month - 1]} bis {TAGE[b.weekday()]}, {b.day}. {MONATE[b.month - 1]} {b.year}"
         tag = f"{TAGE[d.weekday()]}, " + tag
     titel = f'{z["label"]} · {z["wettbewerb"]}'
+    liste = _liste(plan)
+    import zoneinfo
+    stand = datetime.datetime.now(zoneinfo.ZoneInfo("Europe/Berlin")).strftime("%d.%m.%Y, %H:%M Uhr")
+    beginn = min(plan, key=lambda s: (s.get("datum") or "", s["zeit"]))["zeit"] if plan else z["zeit"]
+    wann = f"Beginn {beginn} Uhr" + (f" · unser erstes Spiel {z['zeit']} Uhr" if beginn != z["zeit"] else "")
+    if z.get("spielzeit"):
+        wann += f" · Spielzeit {z['spielzeit']} Minuten"
+    hinweis = "" if vollstaendig else "Der vollständige Turnierplan folgt, hier stehen vorerst unsere Spiele. "
+    hervor = "Unsere Spiele sind hervorgehoben. " if plan else ""
+    kopf = f'<p class="tm-turnierkopf"><strong>{e(tag)}</strong> · {wann}<br>{e(z["ort"])}</p>'
+    if z.get("logo"):  # Logo des Namensgebers (inhalte/turniere.json, Feld "logo")
+        bild = z["logo"]
+        kopf = (f'<div class="tm-kopfzeile">{kopf}<img class="tm-logo" src="../{e(bild["datei"])}" alt="{e(bild["alt"])}" '
+                f'width="{bild["breite"]}" height="{bild["hoehe"]}"></div>')
+    inhalt = (f'<article class="sp-inhalt">\n{kopf}\n<p>{hinweis}{hervor}Stand: {stand}. '
+              f'<a href="termine.html">Alle Termine</a> · <a href="spiele.html">Alle Spiele</a></p>\n' + extra
+              + f'<section class="tm-tag" aria-label="Turnierplan"><h2><span>Turnierplan</span> {e(z["label"])}</h2>'
+              + liste + "</section>\n</article>")
+    return _rahmen(vorlage, inhalt, titel, f"Turnierplan {titel} am {tag}: alle Spiele und Ergebnisse.", dateiname(z))
+
+
+def _liste(plan):
+    """Spielliste (ul.tm-liste) eines Turniers; unsere Spiele hervorgehoben, Ergebnisse sobald eingetragen."""
+    e = lambda s: html.escape(s, quote=True)
     zeilen = []
     for s in plan:
         wir = ist_sch(s["heim"]) or ist_sch(s["gast"])
@@ -178,33 +202,20 @@ def seite(vorlage, z, plan, vollstaendig, extra=""):
             f'<span class="tm-team"><b>{"SCH" if wir else "&nbsp;"}</b><small>{e(s.get("wettbewerb") or "")}</small></span>'
             f'<span class="tm-paar"><span class="tm-gegner"><span>{e(s["heim"])}</span><i aria-hidden="true">:</i>'
             f'<span>{e(s["gast"])}</span></span></span><span class="tm-info">{marke}{link}</span></li>')
-    import zoneinfo
-    stand = datetime.datetime.now(zoneinfo.ZoneInfo("Europe/Berlin")).strftime("%d.%m.%Y, %H:%M Uhr")
-    beginn = min(plan, key=lambda s: (s.get("datum") or "", s["zeit"]))["zeit"] if plan else z["zeit"]
-    wann = f"Beginn {beginn} Uhr" + (f" · unser erstes Spiel {z['zeit']} Uhr" if beginn != z["zeit"] else "")
-    if z.get("spielzeit"):
-        wann += f" · Spielzeit {z['spielzeit']} Minuten"
-    hinweis = "" if vollstaendig else "Der vollständige Turnierplan folgt, hier stehen vorerst unsere Spiele. "
     if plan:
-        liste = '<ul class="tm-liste">\n' + "\n".join(zeilen) + "\n</ul>"
-    else:
-        liste = '<p class="tm-leer">Der Spielplan folgt.</p>'
-    hervor = "Unsere Spiele sind hervorgehoben. " if plan else ""
-    kopf = f'<p class="tm-turnierkopf"><strong>{e(tag)}</strong> · {wann}<br>{e(z["ort"])}</p>'
-    if z.get("logo"):  # Logo des Namensgebers (inhalte/turniere.json, Feld "logo")
-        bild = z["logo"]
-        kopf = (f'<div class="tm-kopfzeile">{kopf}<img class="tm-logo" src="../{e(bild["datei"])}" alt="{e(bild["alt"])}" '
-                f'width="{bild["breite"]}" height="{bild["hoehe"]}"></div>')
-    inhalt = (f'<article class="sp-inhalt">\n{kopf}\n<p>{hinweis}{hervor}Stand: {stand}. '
-              f'<a href="termine.html">Alle Termine</a> · <a href="spiele.html">Alle Spiele</a></p>\n' + extra
-              + f'<section class="tm-tag" aria-label="Turnierplan"><h2><span>Turnierplan</span> {e(z["label"])}</h2>'
-              + liste + "</section>\n</article>")
+        return '<ul class="tm-liste">\n' + "\n".join(zeilen) + "\n</ul>"
+    return '<p class="tm-leer">Der Spielplan folgt.</p>'
+
+
+def _rahmen(vorlage, inhalt, titel, beschreibung, datei):
+    """Inhalt in den Rahmen der Termine-Seite (Menü, Kopfbild, Fußzeile) setzen, Titel und Vorschau anpassen."""
+    e = lambda s: html.escape(s, quote=True)
     s = re.sub(r'<article class="sp-inhalt">.*?</article>', lambda m: inhalt, vorlage, count=1, flags=re.S)
     s = re.sub(r"<title>[^<]*</title>", f"<title>{e(titel)} · 1. SC 1911 Heiligenstadt</title>", s, count=1)
     s = re.sub(r'(<meta property="og:title" content=")[^"]*"', lambda m: m.group(1) + e(titel) + ' · 1. SC 1911 Heiligenstadt"', s)
     s = re.sub(r'(<meta (?:name|property)="(?:og:)?description" content=")[^"]*"',
-               lambda m: m.group(1) + e(f"Turnierplan {titel} am {tag}: alle Spiele und Ergebnisse.") + '"', s)
-    s = s.replace('seiten/termine.html"', f'seiten/{dateiname(z)}"')
+               lambda m: m.group(1) + e(beschreibung) + '"', s)
+    s = s.replace('seiten/termine.html"', f'seiten/{datei}"')
     s = s.replace('<a href="termine.html" aria-current="page">', '<a href="termine.html">')
     s = s.replace("<span>Spielplan</span><h1>Termine</h1>", f"<span>Turnier</span><h1>{e(titel)}</h1>")
     return s
@@ -257,7 +268,46 @@ def _team(zelle):
     return _text(zelle)
 
 
+def _tore(m):
+    """Ergebnis aus einem eingebetteten Spiel, falls meinturnierplan es mitliefert (Feldname unbekannt,
+    bis ein solches Turnier gespielt ist -- darum tolerant: zwei Zahlen unter einem Tor-/Ergebnis-Feld)."""
+    for k, v in m.items():
+        if not re.search(r"goal|score|result|tore", k, re.I) or v in (None, "", [], {}):
+            continue
+        zahlen = re.findall(r"\d+", v if isinstance(v, str) else str(list(v.values()) if isinstance(v, dict) else v))
+        if len(zahlen) >= 2:
+            return int(zahlen[0]), int(zahlen[1])
+    h, g = m.get("homeGoals", m.get("goalsHome")), m.get("awayGoals", m.get("goalsAway"))
+    return (int(h), int(g)) if isinstance(h, int) and isinstance(g, int) else None
+
+
+def _aus_daten(d):
+    """Spiele und Tabellen (nur Teilnehmer, Plätze offen) aus den eingebetteten meinturnierplan-Daten."""
+    teams = {str(k): v.get("name", "") for k, v in (d.get("participants") or {}).items()}
+    gruppen = [g.get("name") or g.get("displayId") for g in d.get("groups") or []]
+    spiele = []
+    for i, m in enumerate(d.get("groupMatches") or []):
+        gid = m.get("groupId") or 0
+        runde = (f"Gruppe {gruppen[gid]}" if len(gruppen) > 1 and gid < len(gruppen) else "") or m.get("customName") or ""
+        spiele.append({"nr": int(m.get("displayId") or i + 1), "zeit": (m.get("dateAndTime") or "")[11:16], "runde": runde,
+                       "heim": teams.get(str(m.get("homeParticipant")), "–"),
+                       "gast": teams.get(str(m.get("awayParticipant")), "–"), "tore": _tore(m)})
+    tabellen = [[("–", teams.get(str(z.get("participant")), "–"), "–", "– : –", "–") for z in tab]
+                for tab in d.get("groupRankTables") or []]
+    return spiele, [x for x in tabellen if x]
+
+
+_MTP = {}
+
+
 def meinturnierplan(url):
+    """Wie _meinturnierplan, aber je Lauf nur einmal abgerufen (Turnierseite und Cup-Übersicht brauchen dasselbe)."""
+    if url not in _MTP:
+        _MTP[url] = _meinturnierplan(url)
+    return _MTP[url]
+
+
+def _meinturnierplan(url):
     """Spielplan, Tabellen und Endplatzierung eines Turniers bei meinturnierplan.de.
     Liefert {"spiele": [...], "tabellen": [(Name, [(Pl, Team, Sp, Tore, Pkt)])], "endstand": [(Pl, Team)]}."""
     t = hole(url)
@@ -304,6 +354,10 @@ def meinturnierplan(url):
             if len(zellen) >= 2:
                 endstand.append((_text(zellen[0]).rstrip("."), _text(zellen[1])))
     tabellen = [x for x in tabellen if x]
+    if not spiele and d.get("groupMatches"):
+        # Manche Turniere (z. B. eine Gruppe ohne K.-o.-Runde, 12/2026) liefert meinturnierplan nur als
+        # eingebettete Daten aus, die Zeilen baut erst das Skript im Browser. Dann direkt aus den Daten lesen.
+        spiele, tabellen = _aus_daten(d)
     namen = gruppen if len(gruppen) == len(tabellen) else (["Tabelle"] if len(tabellen) == 1 else
                                                            [f"Tabelle {i + 1}" for i in range(len(tabellen))])
     return {"spiele": sorted(spiele, key=lambda s: s["nr"]), "tabellen": list(zip(namen, tabellen)),
@@ -322,9 +376,19 @@ def _tabelle_html(name, zeilen):
 
 def eigene_seite(vorlage, t):
     """Turnierseite aus inhalte/turniere.json: Teilnehmer bzw. Gruppen, Spielplan und Ergebnisse (sobald eingetragen)."""
-    e = lambda s: html.escape(s, quote=True)
     z = {"datum": t["datum"], "zeit": t["zeit"], "label": t["label"], "wettbewerb": t["name"], "ort": t["ort"],
          "spielzeit": t.get("spielzeit"), "logo": t.get("logo"), "bis": t.get("bis")}
+    plan, extra = plan_und_tabellen(t)
+    if t.get("cup_seite"):  # gehört zu einem Cup mit mehreren Turnieren (inhalte/cups.json)
+        datei, titel = t["cup_seite"]
+        extra = (f'<p class="lw-links"><a href="{html.escape(datei, quote=True)}">Alle Turniere des '
+                 f'{html.escape(titel)} im Überblick</a></p>\n') + extra
+    return seite(vorlage, z, plan, True, extra)
+
+
+def plan_und_tabellen(t):
+    """Spielplan und Gruppen/Tabellen eines eigenen Turniers: aus meinturnierplan.de, sonst aus turniere.json."""
+    e = lambda s: html.escape(s, quote=True)
     teile = []
     for gruppe, teams in (t.get("gruppen") or {}).items():
         wir = ' class="tm-wir"'
@@ -357,4 +421,73 @@ def eigene_seite(vorlage, t):
                 teile.append(f'<div class="tm-gruppe"><h3>Endplatzierung</h3><ul>{punkte}</ul></div>')
             teile += [_tabelle_html(n, zeilen) for n, zeilen in m["tabellen"]]
             extra = f'<section class="tm-gruppen" aria-label="Tabellen">{"".join(teile)}</section>\n'
-    return seite(vorlage, z, plan, True, extra)
+    return plan, extra
+
+
+# ---------------------------------------------------------------- Cup-Übersicht (mehrere eigene Turniere, inhalte/cups.json)
+def _ende(plan, spielzeit):
+    """Ungefähres Ende: Anstoß des letzten Spiels plus Spielzeit."""
+    if not plan:
+        return ""
+    s = max(plan, key=lambda s: s["zeit"])
+    h, m = map(int, s["zeit"].split(":"))
+    m += spielzeit or 0
+    return f"{h + m // 60:02d}:{m % 60:02d}"
+
+
+def cup_seite(vorlage, cup, liste):
+    """Übersichtsseite eines Cups (z. B. Lärz & Weiß Cup) mit allen Turnieren: Eckdaten, Zeitplan, je Turnier
+    Teilnehmer bzw. Tabellen und der ganze Spielplan. liste = Turniere aus turniere.json mit "cup": <Schlüssel>."""
+    e = lambda s: html.escape(s, quote=True)
+    liste = sorted(liste, key=lambda t: (t["datum"], t["zeit"]))
+    import zoneinfo
+    stand = datetime.datetime.now(zoneinfo.ZoneInfo("Europe/Berlin")).strftime("%d.%m.%Y, %H:%M Uhr")
+    karten, abschnitte = [], []
+    for i, t in enumerate(liste):
+        plan, extra = plan_und_tabellen(t)
+        d = datetime.date.fromisoformat(t["datum"])
+        tag = f"{TAGE[d.weekday()]}, {d.day}. {MONATE[d.month - 1]}"
+        anker = f"turnier-{i + 1}"
+        teams = sum(len(v) for v in (t.get("gruppen") or {}).values())
+        ende = _ende(plan, t.get("spielzeit"))
+        finale = next((s["zeit"] for s in plan if s.get("wettbewerb") == "Finale"), "")
+        bis = f"Finale ca. {finale} Uhr" if finale else (f"Ende ca. {ende} Uhr" if ende else "")
+        name = t["name"].replace(cup["titel"].rsplit(" ", 1)[0], "").strip(" –") or "Turnier"
+        karten.append(
+            f'<a class="lw-karte" href="#{anker}"><span class="lw-tag">{e(tag)}</span>'
+            f'<strong>{e(t["label"])} · {e(name)}</strong>'
+            f'<span>{e(t["zeit"])} Uhr' + (f" · {e(bis)}" if bis else "") + '</span>'
+            f'<span>{teams} Teams · {t.get("spielzeit") or "–"} Min. Spielzeit</span></a>')
+        links = [f'<a href="{e(dateiname({"datum": t["datum"], "label": t["label"]}))}">Eigene Turnierseite</a>']
+        if t.get("meinturnierplan"):
+            links.append(f'<a href="{e(t["meinturnierplan"])}" rel="noopener">Live-Ticker bei meinturnierplan.de</a>')
+        abschnitte.append(
+            f'<section class="lw-turnier" id="{anker}" aria-labelledby="{anker}-titel">'
+            f'<h2 id="{anker}-titel"><span>{e(tag)} · {e(t["zeit"])} Uhr</span> {e(t["label"])} · {e(name)}</h2>'
+            + (f'<p>{e(t["kurz"])}</p>' if t.get("kurz") else "")
+            + f'<p class="lw-links">{" · ".join(links)}</p>' + extra
+            + f'<h3 class="lw-plan">Spielplan</h3>' + _liste(plan) + '</section>')
+    b = cup.get("bild")
+    bild = (f'<img class="lw-plakat" src="../{e(b["datei"])}" alt="{e(b["alt"])}" width="{b["breite"]}" height="{b["hoehe"]}">'
+            if b else "")
+    eck = "".join(f'<div><dt>{e(k)}</dt><dd>{e(v)}</dd></div>' for k, v in cup.get("eckdaten") or [])
+    ort = (f'<p class="lw-ort"><strong>Spielort:</strong> {e(cup["ort"])}'
+           + (f' · <a href="{e(cup["karte"])}" rel="noopener">Route planen</a>' if cup.get("karte") else "") + '</p>'
+           if cup.get("ort") else "")
+    inhalt = (
+        '<article class="sp-inhalt lw-cup">\n'
+        + "".join(f"<p>{e(p)}</p>" for p in cup.get("einleitung") or []) + bild
+        + (f'<div class="tp-eckdaten"><dl>{eck}</dl></div>' if eck else "") + ort
+        + '<section class="lw-zeitplan" aria-label="Die Turniere"><h2>Die Turniere</h2>'
+        + f'<div class="lw-karten">{"".join(karten)}</div></section>\n'
+        + f'<p class="lw-stand">Unsere Mannschaften sind hervorgehoben. Ergebnisse und Tabellen werden während der Turniere '
+          f'laufend nachgetragen. Stand: {stand}.</p>\n'
+        + "\n".join(abschnitte)
+        + (f'<section class="lw-partner"><h2>Danke an unsere Partner</h2><p>{e(cup["partner"])}</p></section>' if cup.get("partner") else "")
+        + (f'<p class="lw-schluss"><strong>{e(cup["schluss"])}</strong></p>' if cup.get("schluss") else "")
+        + '<p><a href="termine.html">Alle Termine</a> · <a href="spiele.html">Alle Spiele</a></p>\n</article>')
+    beschreibung = f'{cup["titel"]}: alle Turniere, Teilnehmer, Spielpläne und Ergebnisse.'
+    s = _rahmen(vorlage, inhalt, cup["titel"], beschreibung, cup["datei"])
+    if b:  # Vorschaubild beim Teilen
+        s = re.sub(r'(<meta property="og:image" content="[^"]*?/)assets/teilen\.jpg"', lambda m: m.group(1) + e(b["datei"]) + '"', s)
+    return s

@@ -674,3 +674,22 @@ h2 .tl-logo{margin-left:0}
 .tp-gruppe-karte .tp-tz>span{line-height:1.25;padding:.2em 0}
 .sp-held img[src*="leitec-cup-kopf"]{object-position:center 0}
 @media(min-width:768px){.sp-held:has(>img[src*="leitec-cup-kopf"]){min-height:clamp(340px,28vw,620px)}}
+/* Cup-Übersicht (werkzeuge/turniere.py cup_seite, z. B. seiten/laerz-weiss-cup.html) */
+.lw-plakat{display:block;width:100%;height:auto;border-radius:8px;margin:22px 0 4px}
+.lw-ort{margin:14px 0 0}
+.lw-zeitplan{margin:34px 0 10px}
+.lw-zeitplan h2,.lw-partner h2{margin:0 0 14px;font-size:28px}
+.lw-karten{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px}
+.sp-inhalt .lw-karte{display:flex;flex-direction:column;gap:4px;padding:16px 18px;border-radius:8px;background:#1b2d4f;color:#fff;text-decoration:none}
+.sp-inhalt .lw-karte:hover,.sp-inhalt .lw-karte:focus-visible{color:#fff;background:#26406e}
+.sp-inhalt .lw-karte strong{color:#fff;font:700 21px/1.25 'SCH Barlow',Arial,sans-serif;text-transform:uppercase;margin:2px 0 4px}
+.sp-inhalt .lw-karte span{font-size:15px;color:#dbe4f0}
+.sp-inhalt .lw-karte .lw-tag{font:700 13px 'SCH Barlow',Arial,sans-serif;letter-spacing:.6px;text-transform:uppercase;color:#f5a623}
+.lw-stand{color:#5f6a7b;font-size:15px}
+.lw-turnier{margin:44px 0 0;padding-top:26px;border-top:3px solid #1b2d4f;scroll-margin-top:90px}
+.lw-turnier h2{margin:0 0 10px;font-size:30px}
+.lw-turnier h2 span{display:block;font-size:15px;letter-spacing:.6px;color:#5f6a7b}
+.lw-links{font-weight:600}
+.lw-plan{font:700 20px/1.3 'SCH Barlow',Arial,sans-serif;text-transform:uppercase;color:#1b2d4f;margin:8px 0 10px}
+.lw-partner{margin:48px 0 0;padding-top:26px;border-top:3px solid #1b2d4f}
+.lw-schluss{margin:22px 0}
