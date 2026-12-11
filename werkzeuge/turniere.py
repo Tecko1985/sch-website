@@ -300,14 +300,16 @@ def _aus_daten(d):
 _MTP = {}
 
 
-def meinturnierplan(url):
-    """Wie _meinturnierplan, aber je Lauf nur einmal abgerufen (Turnierseite und Cup-Übersicht brauchen dasselbe)."""
+def _meinturnierplan_einmal(url):
+    """Wie meinturnierplan, aber je Lauf von termine.py nur einmal abgerufen (Turnierseite und Cup-Übersicht
+    brauchen dasselbe). ⚠️ Nur für die Seitenerzeugung: live.py fragt in EINEM langen Lauf alle 2 Minuten neu
+    ab und muss meinturnierplan() direkt nehmen, sonst blieben die Live-Ergebnisse auf dem ersten Stand stehen."""
     if url not in _MTP:
-        _MTP[url] = _meinturnierplan(url)
+        _MTP[url] = meinturnierplan(url)
     return _MTP[url]
 
 
-def _meinturnierplan(url):
+def meinturnierplan(url):
     """Spielplan, Tabellen und Endplatzierung eines Turniers bei meinturnierplan.de.
     Liefert {"spiele": [...], "tabellen": [(Name, [(Pl, Team, Sp, Tore, Pkt)])], "endstand": [(Pl, Team)]}."""
     t = hole(url)
@@ -407,7 +409,7 @@ def plan_und_tabellen(t):
     plan.sort(key=lambda s: (s["datum"] or "", s["zeit"]))
     if t.get("meinturnierplan"):
         try:
-            m = meinturnierplan(t["meinturnierplan"])
+            m = _meinturnierplan_einmal(t["meinturnierplan"])
         except Exception as fehler:
             print(f"  meinturnierplan {t['name']}: {fehler}")
             m = None
