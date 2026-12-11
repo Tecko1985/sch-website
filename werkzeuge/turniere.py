@@ -486,15 +486,12 @@ def cup_seite(vorlage, cup, liste):
             f'<strong>{e(t["label"])} · {e(name)}</strong>'
             f'<span>{e(t["zeit"])} Uhr' + (f" · {e(bis)}" if bis else "") + '</span>'
             f'<span>{teams} Teams · {t.get("spielzeit") or "–"} Min. Spielzeit</span></a>')
-        links = [f'<a href="{e(dateiname({"datum": t["datum"], "label": t["label"]}))}">Eigene Turnierseite</a>']
-        if t.get("meinturnierplan"):
-            links.append(f'<a href="{e(t["meinturnierplan"])}" rel="noopener">Live-Ticker bei meinturnierplan.de</a>')
         abschnitte.append(
             f'<section class="lw-turnier" id="{anker}" aria-labelledby="{anker}-titel"'
             + (f' data-mtp="{e(t["meinturnierplan"])}"' if t.get("meinturnierplan") else "") + '>'
             f'<h2 id="{anker}-titel"><span>{e(tag)} · {e(t["zeit"])} Uhr</span> {e(t["label"])} · {e(name)}</h2>'
             + (f'<p>{e(t["kurz"])}</p>' if t.get("kurz") else "")
-            + f'<p class="lw-links">{" · ".join(links)}</p>' + extra
+            + extra
             + f'<h3 class="lw-plan">Spielplan</h3>' + _liste(plan) + '</section>')
     b = cup.get("bild")
     bild = (f'<img class="lw-plakat" src="../{e(b["datei"])}" alt="{e(b["alt"])}" width="{b["breite"]}" height="{b["hoehe"]}">'
@@ -513,9 +510,7 @@ def cup_seite(vorlage, cup, liste):
         + f'<p class="lw-stand">Unsere Mannschaften sind hervorgehoben. Ergebnisse und Tabellen werden während der Turniere '
           f'laufend nachgetragen. Stand: {stand}.</p>\n'
         + "\n".join(abschnitte)
-        + (f'<section class="lw-partner"><h2>Danke an unsere Partner</h2><p>{e(cup["partner"])}</p></section>' if cup.get("partner") else "")
-        + (f'<p class="lw-schluss"><strong>{e(cup["schluss"])}</strong></p>' if cup.get("schluss") else "")
-        + '<p><a href="termine.html">Alle Termine</a> · <a href="spiele.html">Alle Spiele</a></p>\n</article>')
+        + '</article>')
     beschreibung = f'{cup["titel"]}: alle Turniere, Teilnehmer, Spielpläne und Ergebnisse.'
     s = _rahmen(vorlage, inhalt, cup["titel"], beschreibung, cup["datei"])
     k = cup.get("kopf")
