@@ -197,8 +197,9 @@ def _liste(plan):
             marke = '<em class="tm-marke turnier">Unser Spiel</em>' if wir else ""
         link = (f'<a href="{e(s["spiel"])}">Zum Spiel<span class="tm-sr"> {e(s["heim"])} gegen {e(s["gast"])}</span></a>'
                 if s.get("spiel") else "")
+        nr = f' data-nr="{s["nr"]}"' if s.get("nr") else ""  # für assets/turnier-live.js
         zeilen.append(
-            f'<li class="tm-spiel{" heim" if wir else ""}"><span class="tm-zeit">{s["zeit"]}</span>'
+            f'<li class="tm-spiel{" heim" if wir else ""}"{nr}><span class="tm-zeit">{s["zeit"]}</span>'
             f'<span class="tm-team"><b>{"SCH" if wir else "&nbsp;"}</b><small>{e(s.get("wettbewerb") or "")}</small></span>'
             f'<span class="tm-paar"><span class="tm-gegner"><span>{e(s["heim"])}</span><i aria-hidden="true">:</i>'
             f'<span>{e(s["gast"])}</span></span></span><span class="tm-info">{marke}{link}</span></li>')
@@ -385,7 +386,17 @@ def eigene_seite(vorlage, t):
         datei, titel = t["cup_seite"]
         extra = (f'<p class="lw-links"><a href="{html.escape(datei, quote=True)}">Alle Turniere des '
                  f'{html.escape(titel)} im Überblick</a></p>\n') + extra
-    return seite(vorlage, z, plan, True, extra)
+    s = seite(vorlage, z, plan, True, extra)
+    return _live(s, t) if t.get("meinturnierplan") else s
+
+
+LIVE_SKRIPT = '<script src="../assets/turnier-live.js?v=1" defer></script>'
+
+
+def _live(s, t):
+    """Turnierseite für Live-Ergebnisse markieren (data-mtp) und assets/turnier-live.js einbinden."""
+    s = s.replace('<article class="sp-inhalt">', f'<article class="sp-inhalt" data-mtp="{html.escape(t["meinturnierplan"], quote=True)}">', 1)
+    return s.replace("</body>", LIVE_SKRIPT + "</body>", 1)
 
 
 def plan_und_tabellen(t):
@@ -415,7 +426,7 @@ def plan_und_tabellen(t):
             m = None
         if m and m["spiele"]:
             plan = [{"zeit": s["zeit"], "wettbewerb": s["runde"], "heim": s["heim"], "gast": s["gast"],
-                     "tore": s["tore"], "spiel": ""} for s in m["spiele"]]
+                     "tore": s["tore"], "spiel": "", "nr": s["nr"]} for s in m["spiele"]]
             teile = []
             if m["endstand"]:
                 wir = ' class="tm-wir"'
@@ -435,6 +446,21 @@ def _ende(plan, spielzeit):
     h, m = map(int, s["zeit"].split(":"))
     m += spielzeit or 0
     return f"{h + m // 60:02d}:{m % 60:02d}"
+
+
+def _stream(st):
+    """Livestream-Kasten (Twitch). Der Player lädt erst auf Klick (assets/turnier-live.js): vorher gehen keine
+    Daten an Twitch, darum braucht die Seite dafür keine Einwilligung beim Aufruf."""
+    if not st or not st.get("kanal"):
+        return ""
+    e = lambda s: html.escape(s, quote=True)
+    url = f'https://www.twitch.tv/{st["kanal"]}'
+    return (f'<section class="lw-stream" aria-labelledby="lw-stream-titel"><h2 id="lw-stream-titel">Livestream</h2>'
+            f'<p>{e(st.get("text") or "Live dabei, auch wenn ihr nicht in der Halle seid.")}</p>'
+            f'<div class="lw-stream-box" data-kanal="{e(st["kanal"])}"><button type="button">'
+            f'<span aria-hidden="true">▶</span> Livestream starten</button>'
+            f'<small>Mit dem Start wird der Player von Twitch geladen; dabei werden Daten an Twitch übertragen.</small></div>'
+            f'<p class="lw-links"><a href="{e(url)}" rel="noopener">Direkt bei Twitch ansehen</a></p></section>')
 
 
 def cup_seite(vorlage, cup, liste):
@@ -464,7 +490,8 @@ def cup_seite(vorlage, cup, liste):
         if t.get("meinturnierplan"):
             links.append(f'<a href="{e(t["meinturnierplan"])}" rel="noopener">Live-Ticker bei meinturnierplan.de</a>')
         abschnitte.append(
-            f'<section class="lw-turnier" id="{anker}" aria-labelledby="{anker}-titel">'
+            f'<section class="lw-turnier" id="{anker}" aria-labelledby="{anker}-titel"'
+            + (f' data-mtp="{e(t["meinturnierplan"])}"' if t.get("meinturnierplan") else "") + '>'
             f'<h2 id="{anker}-titel"><span>{e(tag)} · {e(t["zeit"])} Uhr</span> {e(t["label"])} · {e(name)}</h2>'
             + (f'<p>{e(t["kurz"])}</p>' if t.get("kurz") else "")
             + f'<p class="lw-links">{" · ".join(links)}</p>' + extra
@@ -478,8 +505,9 @@ def cup_seite(vorlage, cup, liste):
            if cup.get("ort") else "")
     inhalt = (
         '<article class="sp-inhalt lw-cup">\n'
-        + "".join(f"<p>{e(p)}</p>" for p in cup.get("einleitung") or []) + bild
+        + "".join(f"<p>{e(p)}</p>" for p in cup.get("einleitung") or []) + _stream(cup.get("stream")) + bild
         + (f'<div class="tp-eckdaten"><dl>{eck}</dl></div>' if eck else "") + ort
+
         + '<section class="lw-zeitplan" aria-label="Die Turniere"><h2>Die Turniere</h2>'
         + f'<div class="lw-karten">{"".join(karten)}</div></section>\n'
         + f'<p class="lw-stand">Unsere Mannschaften sind hervorgehoben. Ergebnisse und Tabellen werden während der Turniere '
@@ -490,6 +518,8 @@ def cup_seite(vorlage, cup, liste):
         + '<p><a href="termine.html">Alle Termine</a> · <a href="spiele.html">Alle Spiele</a></p>\n</article>')
     beschreibung = f'{cup["titel"]}: alle Turniere, Teilnehmer, Spielpläne und Ergebnisse.'
     s = _rahmen(vorlage, inhalt, cup["titel"], beschreibung, cup["datei"])
+    if any(t.get("meinturnierplan") for t in liste) or cup.get("stream"):
+        s = s.replace("</body>", LIVE_SKRIPT + "</body>", 1)
     if b:  # Vorschaubild beim Teilen
         s = re.sub(r'(<meta property="og:image" content="[^"]*?/)assets/teilen\.jpg"', lambda m: m.group(1) + e(b["datei"]) + '"', s)
     return s

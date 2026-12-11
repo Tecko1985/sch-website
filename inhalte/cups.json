@@ -33,6 +33,10 @@
   "ort": "Lorenz-Kellner-Sporthalle (Dreifelderhalle im Kurpark), Fuchswinkel 1, 37308 Heilbad Heiligenstadt",
   "karte": "https://www.google.com/maps/search/?api=1&query=Lorenz-Kellner-Sporthalle%2C%20Fuchswinkel%201%2C%2037308%20Heilbad%20Heiligenstadt",
   "partner": "Ein Turnier dieser Größe ist ohne Unterstützung nicht möglich. Unser herzlicher Dank gilt der Lärz.Weiß GmbH als Namensgeber des Cups sowie der Gerüstbau Gabel KG und KD Sports, die jeweils einer Gruppe des Hauptturniers ihren Namen geben. Ebenso danken wir allen Trainerinnen und Trainern, Schiedsrichtern, Helferinnen und Helfern, die das Wochenende möglich machen.",
-  "schluss": "Zuschauer sind an beiden Tagen herzlich willkommen. Bringt Familie und Freunde mit, feuert die Teams an und erlebt Nachwuchsfußball aus nächster Nähe!"
+  "schluss": "Zuschauer sind an beiden Tagen herzlich willkommen. Bringt Familie und Freunde mit, feuert die Teams an und erlebt Nachwuchsfußball aus nächster Nähe!",
+  "stream": {
+   "kanal": "scheiligenstadt_nachwuchs",
+   "text": "Ihr könnt nicht in die Halle kommen? Der SCH-Nachwuchs überträgt vom Lärz & Weiß Cup live auf Twitch."
+  }
  }
 }

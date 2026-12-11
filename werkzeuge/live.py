@@ -172,7 +172,11 @@ def daten(liste):
     except Exception as fehler:
         print(f"  Turniere: {fehler}", file=sys.stderr)
     spiele_.sort(key=lambda s: (s["status"] != "live", s["mannschaft"] != "1. Mannschaft", s["anstoss"] or ""))
-    return {"aktualisiert": jetzt().isoformat(timespec="seconds"), "spiele": spiele_}
+    inhalt = {"aktualisiert": jetzt().isoformat(timespec="seconds"), "spiele": spiele_}
+    plaene = turnier_plaene()
+    if plaene:
+        inhalt["turniere"] = plaene
+    return inhalt
 
 
 # ---------------------------------------------------------------- eigene Turniere (meinturnierplan.de)
@@ -277,6 +281,20 @@ def turnier_daten():
     return aus
 
 
+def turnier_plaene():
+    """Alle Ergebnisse und Tabellen der laufenden eigenen Turniere, je meinturnierplan-Link. Die Turnierseiten
+    (assets/turnier-live.js) tragen damit während des Turniers alle Spiele live nach, nicht nur unsere."""
+    aus = {}
+    for t in turniere_heute():
+        plan = _PLAENE.get(t["meinturnierplan"], (None, None))[1]
+        if plan and plan.get("spiele"):
+            aus[t["meinturnierplan"]] = {
+                "spiele": [{"nr": s["nr"], "tore": list(s["tore"]) if s.get("tore") else None} for s in plan["spiele"]],
+                "tabellen": [[n, [list(z) for z in zeilen]] for n, zeilen in plan.get("tabellen") or []],
+                "endstand": [list(z) for z in plan.get("endstand") or []]}
+    return aus
+
+
 def vorbei(s):
     if s.get("turnier"):
         return s.get("fertig", False)
@@ -314,7 +332,7 @@ def laufen():
             # (noch) kein Spiel mit FuPa-Ticker: weiter warten, solange eines ansteht
             time.sleep(TAKT)
             continue
-        vergleich = json.dumps(inhalt["spiele"], sort_keys=True)
+        vergleich = json.dumps([inhalt["spiele"], inhalt.get("turniere")], sort_keys=True)
         if vergleich != alt:
             try:
                 veroeffentlichen(inhalt)
