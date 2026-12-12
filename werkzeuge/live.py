@@ -289,7 +289,8 @@ def turnier_plaene():
         plan = _PLAENE.get(t["meinturnierplan"], (None, None))[1]
         if plan and plan.get("spiele"):
             aus[t["meinturnierplan"]] = {
-                "spiele": [{"nr": s["nr"], "tore": list(s["tore"]) if s.get("tore") else None} for s in plan["spiele"]],
+                "spiele": [{"nr": s["nr"], "tore": list(s["tore"]) if s.get("tore") else None,
+                            "heim": s.get("heim"), "gast": s.get("gast")} for s in plan["spiele"]],
                 "tabellen": [[n, [list(z) for z in zeilen]] for n, zeilen in plan.get("tabellen") or []],
                 "endstand": [list(z) for z in plan.get("endstand") or []]}
     return aus

@@ -299,6 +299,33 @@ def _aus_daten(d):
         spiele.append({"nr": int(m.get("displayId") or i + 1), "zeit": (m.get("dateAndTime") or "")[11:16], "runde": runde,
                        "heim": teams.get(str(m.get("homeParticipant")), "–"),
                        "gast": teams.get(str(m.get("awayParticipant")), "–"), "tore": _tore(m)})
+    # K.-o.-Runde („finalMatches“): Paarungen erst mit Herkunft („1. Gruppe …“, „Sieger Spiel 21“), die Namen
+    # setzt meinturnierplan, sobald die Vorrunde entschieden ist (12/2026 ergänzt, vorher fehlte die K.-o.-Runde).
+    finale = d.get("finalMatches") or []
+    nummer = {((m.get("modeMapping") or {}).get("round"), (m.get("modeMapping") or {}).get("match")): m.get("displayId")
+              for m in finale}
+    def herkunft(q):
+        q = q or {}
+        if q.get("type") == "group":
+            g = q.get("group") or 0
+            return f'{q.get("rank")}. Gruppe {gruppen[g] if g < len(gruppen) else g + 1}'
+        if q.get("type") == "knockout":
+            n = nummer.get((q.get("round"), q.get("match")), "?")
+            return f"Sieger Spiel {n}" if q.get("rank") == 1 else f"Verlierer Spiel {n}"
+        return "–"
+    def rundenname(m):
+        mm = m.get("modeMapping") or {}
+        r, k = mm.get("round") or 0, mm.get("match") or 0
+        if r == 1:
+            return "Finale" if k == 1 else f"Spiel um Platz {2 * k - 1}"
+        return {2: "Halbfinale", 3: "Viertelfinale", 4: "Achtelfinale"}.get(r, "K.-o.-Runde") if k <= 2 ** (r - 1) \
+            else "Platzierungsspiel"
+    for i, m in enumerate(finale):
+        spiele.append({"nr": int(m.get("displayId") or len(spiele) + 1), "zeit": (m.get("dateAndTime") or "")[11:16],
+                       "runde": m.get("customName") or rundenname(m),
+                       "heim": teams.get(str(m.get("homeParticipant")), "") or herkunft(m.get("sourceTeam1")),
+                       "gast": teams.get(str(m.get("awayParticipant")), "") or herkunft(m.get("sourceTeam2")),
+                       "tore": _tore(m)})
     def zeile(z):
         team = teams.get(str(z.get("participant")), "–")
         if z.get("rank") in (None, ""):  # noch kein Spiel gewertet
@@ -401,7 +428,7 @@ def eigene_seite(vorlage, t):
     return _live(s, t) if t.get("meinturnierplan") else s
 
 
-LIVE_SKRIPT = '<script src="../assets/turnier-live.js?v=1" defer></script>'
+LIVE_SKRIPT = '<script src="../assets/turnier-live.js?v=2" defer></script>'
 
 
 def _live(s, t):

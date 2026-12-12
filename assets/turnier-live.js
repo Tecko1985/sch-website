@@ -50,9 +50,16 @@
 
   function spiele(teil, daten) {
     (daten.spiele || []).forEach(function (s) {
-      if (!s.tore) return;
       var li = teil.querySelector('li[data-nr="' + s.nr + '"]');
       if (!li) return;
+      // K.-o.-Runde: Platzhalter („1. Gruppe …“, „Sieger Spiel 21“) durch die feststehenden Mannschaften ersetzen
+      var namen = li.querySelectorAll('.tm-gegner > span');
+      if (namen.length === 2) {
+        [s.heim, s.gast].forEach(function (n, i) {
+          if (n && n !== '–' && namen[i].textContent !== n) namen[i].textContent = n;
+        });
+      }
+      if (!s.tore) return;
       var info = li.querySelector('.tm-info');
       if (!info) return;
       var wir = li.classList.contains('heim');
