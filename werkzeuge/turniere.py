@@ -271,9 +271,15 @@ def _team(zelle):
 
 def _tore(m):
     """Ergebnis aus einem eingebetteten Spiel, falls meinturnierplan es mitliefert (Feldname unbekannt,
-    bis ein solches Turnier gespielt ist -- darum tolerant: zwei Zahlen unter einem Tor-/Ergebnis-Feld)."""
+    bis ein solches Turnier gespielt ist -- darum tolerant: zwei Zahlen unter einem Tor-/Ergebnis-Feld).
+    Seit 12/2026 bekannt: "score1"/"score2" (Strings), "isActive" während des Spiels. "resultSavedAt" ist die
+    Speicherzeit (2026-12-12 09:41:53) und darf NICHT als Ergebnis gelesen werden (Bugjagd 12.12.2026: "2026 : 12")."""
+    s1, s2 = m.get("score1"), m.get("score2")
+    if s1 not in (None, "") and s2 not in (None, ""):
+        return (int(s1), int(s2)) if str(s1).strip().isdigit() and str(s2).strip().isdigit() else None
     for k, v in m.items():
-        if not re.search(r"goal|score|result|tore", k, re.I) or v in (None, "", [], {}):
+        if (not re.search(r"goal|score|result|tore", k, re.I) or re.search(r"(At|Date|Time)$", k)
+                or v in (None, "", [], {})):
             continue
         zahlen = re.findall(r"\d+", v if isinstance(v, str) else str(list(v.values()) if isinstance(v, dict) else v))
         if len(zahlen) >= 2:
@@ -293,8 +299,13 @@ def _aus_daten(d):
         spiele.append({"nr": int(m.get("displayId") or i + 1), "zeit": (m.get("dateAndTime") or "")[11:16], "runde": runde,
                        "heim": teams.get(str(m.get("homeParticipant")), "–"),
                        "gast": teams.get(str(m.get("awayParticipant")), "–"), "tore": _tore(m)})
-    tabellen = [[("–", teams.get(str(z.get("participant")), "–"), "–", "– : –", "–") for z in tab]
-                for tab in d.get("groupRankTables") or []]
+    def zeile(z):
+        team = teams.get(str(z.get("participant")), "–")
+        if z.get("rank") in (None, ""):  # noch kein Spiel gewertet
+            return ("–", team, "–", "– : –", "–")
+        return (str(z["rank"]), team, str(z.get("gameCount") or "0"),
+                f'{z.get("ownGoalCount") or 0} : {z.get("opponentGoalCount") or 0}', str(z.get("points") or "0"))
+    tabellen = [[zeile(z) for z in tab] for tab in d.get("groupRankTables") or []]
     return spiele, [x for x in tabellen if x]
 
 
