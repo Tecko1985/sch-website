@@ -1273,6 +1273,7 @@
     };
     if (geplant) daten.geplant = geplant;
     if (form.ohne_marke.checked) daten.ohne_marke = true;
+    if (vorher.fotograf) daten.fotograf = vorher.fotograf;   // hat kein Feld im Formular, bleibt beim Bearbeiten stehen
     if (form.rubrik.value === 'Vorbericht' && form.spiel_slug.dataset.wert) daten.spiel_slug = form.spiel_slug.dataset.wert;
     if (istSpiel) daten.spiel = spielFelder();
     var wappenNeu = istSpiel ? (wappen || '') : '';
