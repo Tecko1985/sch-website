@@ -475,7 +475,8 @@ def _worte(name):
 
 
 def verlinke_berichte(t, beitraege):
-    """Karte zum Spielbericht finden (gleicher Tag, gleicher Gegner) und Ergebnis + Link setzen."""
+    """Karte zum Spielbericht finden (gleiche Mannschaft, gleicher Tag, gleicher Gegner) und Ergebnis + Link setzen."""
+    from spielvorschau import TERMINE_TEAMS  # erst hier: spielvorschau lädt selbst spiele
     berichte = [d for d in beitraege if d.get("rubrik") == "Spielbericht" and (d.get("spiel") or {}).get("gegner")]
     berichte.sort(key=lambda d: (d["datum"], d.get("zeit") or ""))  # neuester gewinnt
     for d in berichte:
@@ -493,9 +494,15 @@ def verlinke_berichte(t, beitraege):
             if not datum or datum.group(1) not in tage:
                 return karte_alt
             # Mannschaft aus der Redaktion (ohne Angabe: 1. Mannschaft) muss zur Karte passen
+            team = (sp.get("mannschaft") or "m1") + "-"
             kennung = re.search(r'data-spiel="([^"]+)"', karte_alt)
-            if kennung and f'heiligenstadt-{sp.get("mannschaft") or "m1"}-' not in kennung.group(1):
-                return karte_alt
+            if kennung:
+                if f"heiligenstadt-{team}" not in kennung.group(1):
+                    return karte_alt
+            else:  # Nachwuchsspiel von fussball.de ohne FuPa-Kennung: die Mannschaft steht vorn auf der Karte („U13 · Testspiel“)
+                kopf = re.search(r'<span class="sch-matchmeta">([^<]*)', karte_alt)
+                if not kopf or team not in TERMINE_TEAMS.get(html.unescape(kopf.group(1)).split(" · ")[0], []):
+                    return karte_alt
             namen = re.findall(r'<span class="sch-teamname">([^<]+)</span>', karte_alt)
             if not any(_worte(html.unescape(n)) & gegner for n in namen):
                 return karte_alt
