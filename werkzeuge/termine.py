@@ -106,7 +106,7 @@ def turnier_eintrag(z, label):
     link = (f'<a href="{e(ziel)}">Zum Turnier<span class="tm-sr"> {e(label)}: {e(z["wettbewerb"])}</span></a>'
             if ziel else "")
     return (f'<li class="tm-spiel {art} turnier"><span class="tm-zeit">{z["zeit"]}</span>'
-            f'<span class="tm-team"><b>{e(label)}</b><small>Turnier</small></span>'
+            f'<span class="tm-team"><b>{e(label)}</b><small>Turnier{e(z.get("laeuft_bis") or "")}</small></span>'
             f'<span class="tm-paar"><span class="tm-gegner"><span>{e(z["wettbewerb"])}</span></span>'
             f'<small class="tm-platz">{e(z["ort"])}</small></span>'
             f'<span class="tm-info"><em class="tm-marke turnier">Turnier</em>{link}</span></li>')
@@ -166,9 +166,12 @@ def eigene_turniere(vorlage, heute, ordner=None):
             continue
         z = {"datum": t["datum"], "zeit": t["zeit"], "label": t["label"], "wettbewerb": t["name"], "ort": t["ort"],
              "heim": "", "gast": "", "spiel": "", "info": "", "turnier": True}
+        laeuft = {}
+        if t["datum"] < heute:  # mehrtägiges Turnier läuft schon: unter heute zeigen, ohne die Uhrzeit des ersten Tags (S1-8)
+            laeuft = {"datum": heute, "zeit": "", "laeuft_bis": f' bis {t["bis"][8:]}.{t["bis"][5:7]}.'}
         if t.get("seite"):  # Turnier hat schon eine eigene Seite (z. B. seiten/leitec-cup.html)
             z["seite"] = t["seite"]
-            aus.append(z)
+            aus.append({**z, **laeuft})
             continue
         datei = turniere.dateiname(z)
         pfad = os.path.join(ordner or os.path.join(REPO, "seiten"), datei)
@@ -179,7 +182,7 @@ def eigene_turniere(vorlage, heute, ordner=None):
         elif re.sub(STAND, "", alt) != re.sub(STAND, "", neu):
             open(pfad, "w", encoding="utf-8").write(neu)
         z["seite"] = datei
-        aus.append(z)
+        aus.append({**z, **laeuft})
     cup_seiten(vorlage, heute, ordner)
     return aus
 

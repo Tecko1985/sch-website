@@ -137,7 +137,7 @@ def turnier_karte(sp):
     ort = kurzer_ort(sp["ort"])
     return (f'<a class="sch-game sch-upcoming sch-turnier" href="{e(sp["href"])}">'
             f'<span class="sch-matchmeta">{e(sp["meta"])}</span>'
-            f'<time datetime="{sp["kickoff"]}">{zeit(sp["kickoff"])}</time>'
+            f'<time datetime="{sp["kickoff"]}">{e(sp.get("laeuft") or "") or zeit(sp["kickoff"])}</time>'
             f'<span class="sch-gamepair">{team_html(sp["sch_name"], True, "SCH")}<strong class="sch-result">–</strong>'
             f'<span class="sch-matchteam"><span class="sch-teammark sch-pokalmark" aria-hidden="true">{POKAL_SVG}</span>'
             f'<b>Turnier</b><span class="sch-teamname">{e(sp["name"])}</span></span></span>'
@@ -178,10 +178,10 @@ def nachwuchs_termine(heute, pfad=TERMINSEITE):
             namen = re.findall(r"<span>([^<]*)</span>", re.search(r'<span class="tm-gegner">(.*?)</span></span>', li).group(1) + "</span>")
             ort = re.search(r'<small class="tm-platz">([^<]*)</small>', li)
             link = re.search(r'<a href="([^"]*)"', li)
-            if not uhr or not team:
+            if not team or not (uhr or "turnier" in k):  # ein laufendes mehrtägiges Turnier steht ohne Uhrzeit da
                 continue
             u = html.unescape
-            aus.append({"datum": datum, "zeit": uhr.group(1), "label": u(team.group(1)), "wettbewerb": u(team.group(2)),
+            aus.append({"datum": datum, "zeit": uhr.group(1) if uhr else "", "label": u(team.group(1)), "wettbewerb": u(team.group(2)),
                         "namen": [u(n) for n in namen], "ort": u(ort.group(1)) if ort else "",
                         "link": u(link.group(1)) if link else "", "turnier": "turnier" in k})
     return aus
@@ -194,11 +194,12 @@ def nachwuchs_kommend(termine, fupa_kommend, anzahl):
     for r in termine[:anzahl]:
         zweite = r["label"].endswith(" II")
         sch_name = "1. SC Heiligenstadt" + (" II" if zweite else "")
-        kickoff = kickoff_iso(r["datum"], r["zeit"])
+        kickoff = kickoff_iso(r["datum"], r["zeit"] or "00:00")
         if r["turnier"]:
             karten.append({"turnier": True, "kickoff": kickoff, "meta": f'{r["label"]} · {r["namen"][0] if r["namen"] else "Turnier"}',
                            "name": r["namen"][0] if r["namen"] else "Turnier", "ort": r["ort"],
                            "href": r["link"] if r["link"].startswith("http") else "seiten/" + r["link"],
+                           "laeuft": "" if r["zeit"] else r["wettbewerb"].replace("Turnier", "läuft", 1),
                            "sch_name": sch_name, "slug": ""})
             continue
         heim, gast = (r["namen"] + ["", ""])[:2]
