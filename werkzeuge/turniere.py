@@ -462,7 +462,8 @@ def plan_und_tabellen(t):
         except Exception as fehler:
             print(f"  meinturnierplan {t['name']}: {fehler}")
             m = None
-        if m and m["spiele"]:
+        t["plan_fehlt"] = not (m and m["spiele"])  # für verliert_plan()
+        if not t["plan_fehlt"]:
             plan = [{"zeit": s["zeit"], "wettbewerb": s["runde"], "heim": s["heim"], "gast": s["gast"],
                      "tore": s["tore"], "spiel": "", "nr": s["nr"]} for s in m["spiele"]]
             teile = []
@@ -473,6 +474,19 @@ def plan_und_tabellen(t):
             teile += [_tabelle_html(n, zeilen) for n, zeilen in m["tabellen"]]
             extra = f'<section class="tm-gruppen" aria-label="Tabellen">{"".join(teile)}</section>\n'
     return plan, extra
+
+
+def verliert_plan(alt, liste):
+    """Würde die neu gebaute Seite einen Spielplan verlieren, den die bisherige Seite `alt` schon zeigt?
+    So ist es, wenn meinturnierplan.de gerade nichts liefert: dann bleibt die bisherige Seite stehen (S1-3).
+    Nach plan_und_tabellen() aufrufen; liste = Turniere dieser Seite."""
+    for t in liste:
+        if not t.get("plan_fehlt"):
+            continue
+        teile = alt.split(f'data-mtp="{html.escape(t["meinturnierplan"], quote=True)}"', 1)
+        if len(teile) == 2 and "data-nr=" in teile[1].split("data-mtp=", 1)[0]:
+            return True
+    return False
 
 
 # ---------------------------------------------------------------- Cup-Übersicht (mehrere eigene Turniere, inhalte/cups.json)

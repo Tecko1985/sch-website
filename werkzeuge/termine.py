@@ -162,7 +162,9 @@ def eigene_turniere(vorlage, heute, ordner=None):
         pfad = os.path.join(ordner or os.path.join(REPO, "seiten"), datei)
         neu = turniere.eigene_seite(vorlage, t)
         alt = open(pfad, encoding="utf-8").read() if os.path.exists(pfad) else ""
-        if re.sub(STAND, "", alt) != re.sub(STAND, "", neu):
+        if turniere.verliert_plan(alt, [t]):
+            print(f"  Turnierseite {datei}: Spielplan gerade nicht abrufbar, bisherige Seite bleibt", file=sys.stderr)
+        elif re.sub(STAND, "", alt) != re.sub(STAND, "", neu):
             open(pfad, "w", encoding="utf-8").write(neu)
         z["seite"] = datei
         aus.append(z)
@@ -189,6 +191,9 @@ def cup_seiten(vorlage, heute, ordner=None):
         pfad = os.path.join(ordner or os.path.join(REPO, "seiten"), cup["datei"])
         neu = turniere.cup_seite(vorlage, cup, liste)
         alt = open(pfad, encoding="utf-8").read() if os.path.exists(pfad) else ""
+        if turniere.verliert_plan(alt, liste):
+            print(f"  Cup-Seite {cup['datei']}: ein Spielplan gerade nicht abrufbar, bisherige Seite bleibt", file=sys.stderr)
+            continue
         if re.sub(STAND, "", alt) != re.sub(STAND, "", neu):
             open(pfad, "w", encoding="utf-8").write(neu)
             print(f"  Cup-Seite {cup['datei']}")
