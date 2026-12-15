@@ -96,6 +96,9 @@
     }
     var d = new Date(zeit);
     var uhr = isNaN(d) ? '' : d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Berlin' });
+    // ticker.json behält den letzten Stand auch nach dem Turnier: ab dem nächsten Tag nicht mehr „live“, sondern mit Datum (S1-7)
+    var tag = function (x) { return x.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'Europe/Berlin' }); };
+    if (uhr && tag(d) !== tag(new Date())) { p.textContent = 'Ergebnisse · Stand ' + tag(d) + ', ' + uhr + ' Uhr'; return; }
     p.innerHTML = '<span class="tm-livepunkt" aria-hidden="true"></span>Live-Ergebnisse' + (uhr ? ' · Stand ' + esc(uhr) + ' Uhr' : '');
   }
 

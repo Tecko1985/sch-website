@@ -428,7 +428,7 @@ def eigene_seite(vorlage, t):
     return _live(s, t) if t.get("meinturnierplan") else s
 
 
-LIVE_SKRIPT = '<script src="../assets/turnier-live.js?v=2" defer></script>'
+LIVE_SKRIPT = '<script src="../assets/turnier-live.js?v=20261215a" defer></script>'
 
 
 def _live(s, t):
