@@ -40,17 +40,39 @@ function datenordner() {
   return '';
 }
 
+// Eine vorhandene, aber nicht lesbare Datei ist ein Serverfehler und nie "leer": sonst meldet das Tippspiel
+// "Teilnahme nicht gefunden" (403) und die Seite löscht den Zugang vom Handy (S1-4, 15.12.2026).
 function lies($datei) {
   if (!is_file($datei)) return array();
-  $d = json_decode((string)@file_get_contents($datei), true);
-  return is_array($d) ? $d : array();
+  $inhalt = @file_get_contents($datei);
+  if ($inhalt === '') return array();
+  $d = ($inhalt === false) ? null : json_decode($inhalt, true);
+  if (!is_array($d)) antwort(500, array('fehler' => 'Daten gerade nicht lesbar. Bitte gleich noch einmal versuchen.'));
+  return $d;
 }
 
+// Erst vollständig daneben schreiben, dann umbenennen: Leser (ohne Sperre) sehen immer den alten oder den neuen Stand
 function schreib($datei, $daten) {
+  $json = json_encode($daten, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
   $tmp = $datei . '.tmp' . getmypid();
-  if (@file_put_contents($tmp, json_encode($daten, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE), LOCK_EX) === false) antwort(500, array('fehler' => 'Speichern nicht möglich'));
+  if ($json === false || @file_put_contents($tmp, $json, LOCK_EX) === false) { @unlink($tmp); antwort(500, array('fehler' => 'Speichern nicht möglich')); }
   @chmod($tmp, 0600);
-  if (!@rename($tmp, $datei)) antwort(500, array('fehler' => 'Speichern nicht möglich'));
+  if (!@rename($tmp, $datei)) { @unlink($tmp); antwort(500, array('fehler' => 'Speichern nicht möglich')); }
+}
+
+// Sperre in einer eigenen Datei, weil die Datendatei beim Umbenennen ausgetauscht wird.
+// Die .lock-Datei bleibt leer liegen und darf nicht gelöscht werden. Beim Ende des Aufrufs gibt PHP sie frei.
+function sperre($datei) {
+  $fh = @fopen($datei . '.lock', 'c');
+  if (!$fh || !flock($fh, LOCK_EX)) antwort(500, array('fehler' => 'Speichern nicht möglich'));
+  @chmod($datei . '.lock', 0600);
+  return $fh;
+}
+
+function loesche($datei) {
+  $fh = sperre($datei);
+  @unlink($datei);
+  flock($fh, LOCK_UN); fclose($fh);
 }
 
 function tipps_ohne_codes($spieler) {
@@ -61,16 +83,11 @@ function tipps_ohne_codes($spieler) {
 
 // Datei sperren, lesen, ändern lassen, schreiben (für gleichzeitige Tipps vieler Handys)
 function aendern($datei, $fn) {
-  $fh = @fopen($datei, 'c+');
-  if (!$fh || !flock($fh, LOCK_EX)) antwort(500, array('fehler' => 'Speichern nicht möglich'));
-  $inhalt = stream_get_contents($fh);
-  $d = $inhalt ? json_decode($inhalt, true) : array();
-  if (!is_array($d)) $d = array();
+  $fh = sperre($datei);
+  $d = lies($datei);
   try { $erg = $fn($d); } catch (Exception $e) { flock($fh, LOCK_UN); fclose($fh); antwort(400, array('fehler' => $e->getMessage())); }
-  ftruncate($fh, 0); rewind($fh);
-  fwrite($fh, json_encode($d, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
-  fflush($fh); flock($fh, LOCK_UN); fclose($fh);
-  @chmod($datei, 0600);
+  schreib($datei, $d);
+  flock($fh, LOCK_UN); fclose($fh);
   return $erg;
 }
 
@@ -102,8 +119,8 @@ $aktion = (string)($d['aktion'] ?? '');
 if ($aktion === 'stand' || $aktion === 'abholen' || $aktion === 'leeren' || $aktion === 'tipps_leeren') {
   if (!code_ok($d['code'] ?? '')) antwort(403, array('fehler' => 'Zugriff verweigert'));
   if ($aktion === 'abholen') { $tp = lies($TIPPS); antwort(200, array('aufstellungen' => lies($AUFST), 'tipps' => tipps_ohne_codes($tp['spieler'] ?? array()))); }
-  if ($aktion === 'tipps_leeren') { @unlink($TIPPS); antwort(200, array('ok' => true)); }
-  if ($aktion === 'leeren') { @unlink($AUFST); @unlink($TEAMS); @unlink($STAND); @unlink($TIPPS); antwort(200, array('ok' => true)); }
+  if ($aktion === 'tipps_leeren') { loesche($TIPPS); antwort(200, array('ok' => true)); }
+  if ($aktion === 'leeren') { loesche($AUFST); @unlink($TEAMS); @unlink($STAND); loesche($TIPPS); antwort(200, array('ok' => true)); }
   $stand = $d['stand'] ?? null;
   $codes = $d['teamcodes'] ?? null;
   if (!is_array($stand) || !is_array($codes)) antwort(400, array('fehler' => 'Stand fehlt'));
@@ -153,16 +170,7 @@ if ($aktion === 'laden' || $aktion === 'speichern') {
     $sauber[] = array('number' => $nr, 'name' => $n, 'keeper' => !empty($p['keeper']));
   }
   usort($sauber, function ($a, $b) { return ($a['keeper'] === $b['keeper']) ? $a['number'] - $b['number'] : ($a['keeper'] ? -1 : 1); });
-  $fh = @fopen($AUFST, 'c+');
-  if (!$fh || !flock($fh, LOCK_EX)) antwort(500, array('fehler' => 'Speichern nicht möglich'));
-  $inhalt = stream_get_contents($fh);
-  $alle = $inhalt ? json_decode($inhalt, true) : array();
-  if (!is_array($alle)) $alle = array();
-  $alle[$id] = array('players' => $sauber, 'zeit' => time());
-  ftruncate($fh, 0); rewind($fh);
-  fwrite($fh, json_encode($alle, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE));
-  fflush($fh); flock($fh, LOCK_UN); fclose($fh);
-  @chmod($AUFST, 0600);
+  aendern($AUFST, function (&$a) use ($id, $sauber) { $a[$id] = array('players' => $sauber, 'zeit' => time()); return true; });
   antwort(200, array('ok' => true, 'players' => $sauber));
 }
 
