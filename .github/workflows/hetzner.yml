@@ -76,6 +76,9 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install --quiet pillow==12.3.0 numpy==2.2.6 tzdata==2026.4
+      # Gesamtpruefung 15.12.2026 S1-4: api.php mit echtem PHP pruefen, bevor sie auf die Seite geht.
+      - name: Tippspiel pruefen
+        run: python werkzeuge/pruef_leitec.py
       - name: Echte Seite bauen
         run: |
           python werkzeuge/umzug.py live "$RUNNER_TEMP/seite"
