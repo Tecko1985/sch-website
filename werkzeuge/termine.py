@@ -137,6 +137,18 @@ STAND = r"Stand: \d{2}\.\d{2}\.\d{4}, \d{2}:\d{2} Uhr"
 TURNIERE = os.path.join(REPO, "inhalte", "turniere.json")
 
 
+def ohne_eigene_turniere(spiele):
+    """Spiele und Turniere von fussball.de weglassen, die schon als eigenes Turnier eingetragen sind (turniere.json):
+    gleicher Tag, gleiche Mannschaft, gleiche Halle. fussball.de führt z. B. den Leitec Cup als „Vereinsturnier“ mit
+    anderer Uhrzeit und Anschrift; es gilt unser Eintrag (S1-6)."""
+    import turniere
+    def halle(ort):
+        teile = [x.strip().lower() for x in (ort or "").split(",") if x.strip()]
+        return teile[1] if len(teile) > 1 and teile[0] == "halle" else (teile[0] if teile else "")
+    eigene = {(t["datum"], t["label"], halle(t["ort"])) for t in turniere.eigene_turniere(TURNIERE)}
+    return [z for z in spiele if not halle(z["ort"]) or (z["datum"], z["label"], halle(z["ort"])) not in eigene]
+
+
 def eigene_turniere(vorlage, heute, ordner=None):
     """Selbst ausgerichtete Turniere (inhalte/turniere.json, z. B. Lärz & Weiß Cup): Seite schreiben und
     als Turnier-Eintrag für die Termine liefern."""
@@ -475,7 +487,7 @@ def baue(heute=None):
         elif z.get("verlegt"):
             einmal[k]["verlegt"] = True
     spiele = sorted(einmal.values(), key=lambda z: (z["datum"], z["zeit"]))
-    spiele = turniere_zusammenfassen(spiele)
+    spiele = turniere_zusammenfassen(ohne_eigene_turniere(spiele))
     turnierseiten(spiele, alt, heute)
     spiele = sorted(spiele + eigene_turniere(alt, heute), key=lambda z: (z["datum"], z["zeit"]))
 
