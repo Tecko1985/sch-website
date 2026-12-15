@@ -339,11 +339,8 @@ def kurztext(team, heim, gegner, es, eg, hz, sch_tore):
 
 # Datenschutz (Minderjährige): Torschützen-Namen in den automatischen Seiten nur bei diesen Mannschaften,
 # bei jüngeren steht statt des Namens „SCH“ (Ergebnis und Spielminute bleiben).
-NAMEN_TEAMS = ("m1", "m2", "u19-", "u17-")
-
-
-def namen_erlaubt(team):
-    return team.startswith(NAMEN_TEAMS)
+NAMEN_TEAMS = sb.NAMEN_TEAMS   # eine Regel für Spielvorschau, Live-Seite und Spielberichte
+namen_erlaubt = sb.namen_erlaubt
 
 
 def tore_und_pause(slug, heim, gegner, end, namen=True):

@@ -139,6 +139,13 @@ def wappen_fuer(gegner):
     return f"assets/wappen/{bester}" if bester else None
 
 
+NAMEN_TEAMS = ("m1", "m2", "u19-", "u17-")   # Spielernamen: Herren und Nachwuchs ab der U17
+
+
+def namen_erlaubt(team):
+    return team.startswith(NAMEN_TEAMS)
+
+
 class Spiel:
     def __init__(self, sp, d):
         self.sp = sp
@@ -164,7 +171,17 @@ class Spiel:
         self.hz = (hs, hg) if hs is not None and hg is not None else None
         self.spieldatum = sp.get("spieldatum") or d["datum"]
         # Eigenes Wappen aus der Redaktion, sonst das Vereinswappen aus assets/wappen/ (über den Namen), sonst neutral
+        self.namen = namen_erlaubt(self.team)
+        if not self.namen:
+            self.ohne_namen()
         self.wappen = (sp.get("wappen") if BILDPFAD.match(sp.get("wappen") or "") else None) or wappen_fuer(self.gegner) or LEER_WAPPEN
+
+    def ohne_namen(self):
+        """Nachwuchs unter der U17: keine Namen von Kindern – weder eigene noch gegnerische. Tore und Karten
+        bleiben (mit dem Vereinsnamen), die Aufstellungen fallen weg. Der Endstand ist da schon gezählt."""
+        for x in self.tore + self.karten:
+            x["name"] = self.kurzname(x["team"])
+        self.elf_sch, self.elf_geg = [], []
 
     def teams_aus_spielstand(self, sp):
         """Stehen alle Tore im Vereinsformat („1:1 Kurth (31.)“) da, ergibt der Spielstand,
@@ -480,7 +497,8 @@ def ticker(s, fazit):
         kopf, text = teile[1], " | ".join(teile[2:])
         kl = "tor" if re.match(r"^tor\b", kopf, re.I) else ""
         eigene.append((m[0], m[1], kl, e(kopf), e(text), stand_bei(m[0]) if s.da else ""))
-    fupa, fupa_link = ([], "") if eigene else fupa_eintraege(s)
+    # Der FuPa-Ticker nennt Spieler in freien Texten – unter der U17 deshalb nicht übernehmen
+    fupa, fupa_link = ([], "") if eigene or not s.namen else fupa_eintraege(s)
     if eigene:
         eintraege = eigene
         quelle = "Spielverlauf aus der Redaktion."
@@ -498,7 +516,7 @@ def ticker(s, fazit):
         for t in s.tore:
             wer = s.kurzname(t["team"])
             zus = f' ({e(t["zusatz"])})' if t["zusatz"] else ""
-            eintraege.append((t["min"], t["label"], "tor", f"Tor für {e(wer)}", f'{e(t["name"])} trifft{zus}.', stand_bei(t["min"]),
+            eintraege.append((t["min"], t["label"], "tor", f"Tor für {e(wer)}", f'{e(t["name"]) if s.namen else "Treffer"}{" trifft" if s.namen else ""}{zus}.', stand_bei(t["min"]),
                               torkarte(s, t["name"], "", t["zusatz"]) if t["team"] == "sch" else ""))
         for k in s.karten:
             zus = f' ({e(k["zusatz"])})' if k["zusatz"] else ""
