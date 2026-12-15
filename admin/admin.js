@@ -98,6 +98,29 @@
     });
   }
 
+  // Hochgeladene Bilder eines Beitrags (Titelbild, Wappen, Galerie), jedes einmal
+  function beitragsBilder(d) {
+    return [d.bild, (d.spiel || {}).wappen].concat(d.galerie || []).filter(function (p, i, alle) {
+      return p && p.indexOf(BILDER) === 0 && alle.indexOf(p) === i;
+    });
+  }
+
+  // S1-10: Welche Bilder darf der Commit löschen? Nur solche, die kein anderer Beitrag und keine Turnier- oder
+  // Cup-Seite benutzt (z. B. das Plakat des Lärz & Weiß Cups). Lässt sich das nicht prüfen, bleiben alle liegen.
+  var BILD_QUELLEN = ['inhalte/cups.json', 'inhalte/turniere.json', 'inhalte/vereinstermine.json'];
+  function nurUnbenutzte(pfade, slug, basisSha) {
+    if (!pfade.length) return Promise.resolve([]);
+    return Promise.all(BILD_QUELLEN.map(function (q) {
+      return api('/contents/' + q + '?ref=' + basisSha).then(function (j) { return base64ZuText(j.content); }, function (e) {
+        if (e.status === 404) return '';
+        throw e;
+      });
+    })).then(function (texte) {
+      var rest = texte.join('\n') + JSON.stringify(beitraege.filter(function (b) { return b.slug !== slug; }).map(function (b) { return b.daten; }));
+      return pfade.filter(function (p) { return rest.indexOf(p) < 0; }).map(function (p) { return { pfad: p, inhalt: null }; });
+    }, function () { return []; });
+  }
+
   // ---------------------------------------------------------------- Anmelden
   function anmelden(s, merken) {
     schluessel = s;
@@ -1284,9 +1307,7 @@
       if (pfad === titelbild || pfad === wappenNeu || galerie.indexOf(pfad) >= 0) bilder.push({ pfad: pfad, inhalt: neueBilder[pfad] });
     });
     // Nicht mehr benutzte Bilder dieses Beitrags entfernen
-    [vorher.bild, (vorher.spiel || {}).wappen].concat(vorher.galerie || []).forEach(function (p) {
-      if (p && p.indexOf(BILDER) === 0 && p !== titelbild && p !== wappenNeu && galerie.indexOf(p) < 0) bilder.push({ pfad: p, inhalt: null });
-    });
+    var bilderWeg = beitragsBilder(vorher).filter(function (p) { return p !== titelbild && p !== wappenNeu && galerie.indexOf(p) < 0; });
     // Bugjagd 23.10. DS-F2: geprüft wird gegen den Stand, auf dem der Commit aufbaut.
     // Neuer Beitrag: nie eine vorhandene Datei überschreiben (die Liste ist evtl. nicht geladen
     // oder veraltet), dann „-2“, „-3“ … anhängen. Bearbeiten: Hat jemand anderes die Datei seit
@@ -1306,7 +1327,9 @@
             ? 'Nicht gespeichert: Dieser Beitrag wurde inzwischen von jemand anderem geändert. Deine Eingaben stehen noch im Formular. Text kopieren, die Liste neu laden, den Beitrag wieder öffnen und die Änderung dort erneut eintragen.'
             : 'Nicht gespeichert: Dieser Beitrag wurde inzwischen von jemand anderem gelöscht. Deine Eingaben stehen noch im Formular. Text kopieren und bei Bedarf als neuen Beitrag anlegen.');
         });
-      return weiter.then(function () { return [{ pfad: ORDNER + slug + '.json', inhalt: json }].concat(bilder); });
+      return weiter.then(function () { return nurUnbenutzte(bilderWeg, slug, basisSha); }).then(function (weg) {
+        return [{ pfad: ORDNER + slug + '.json', inhalt: json }].concat(bilder, weg);
+      });
     };
 
     var knopf = $('[data-speichern]');
@@ -1336,8 +1359,12 @@
     if (!aktuell) return;
     if (!window.confirm('„' + (aktuell.daten.titel || 'Beitrag') + '“ wirklich löschen? Das lässt sich hier nicht rückgängig machen.')) return;
     var d = aktuell.daten;
-    var dateien = [{ pfad: ORDNER + aktuell.slug + '.json', inhalt: null }];
-    [d.bild, (d.spiel || {}).wappen].concat(d.galerie || []).forEach(function (p) { if (p && p.indexOf(BILDER) === 0) dateien.push({ pfad: p, inhalt: null }); });
+    var weg = aktuell.slug;
+    var dateien = function (basisSha) {
+      return nurUnbenutzte(beitragsBilder(d), weg, basisSha).then(function (bilder) {
+        return [{ pfad: ORDNER + weg + '.json', inhalt: null }].concat(bilder);
+      });
+    };
     meldung('Wird gelöscht …', '');
     commit(dateien, 'Beitrag gelöscht: ' + (d.titel || aktuell.slug) + ' (Redaktion)').then(function () {
       var slug = aktuell.slug;
