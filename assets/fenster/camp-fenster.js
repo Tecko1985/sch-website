@@ -95,6 +95,7 @@
       // gewachsen und laege sonst ueber der Ueberschrift.
       '#fc-popup-wurzel .fc-pop-kopf{background:#1b2d4f;color:#fff;padding:18px 58px 18px 22px;border-radius:14px 14px 0 0}',
       '#fc-popup-wurzel .fc-pop-kopf h2{font-size:19px;margin:0;color:#fff;font-weight:600}',
+      '#fc-popup-wurzel #fc-pop-kopf-titel:focus{outline:none}',  // Fokus nur für Screenreader, kein Rahmen
       '#fc-popup-wurzel .fc-pop-body{padding:18px 22px 22px}',
       '#fc-popup-wurzel .fc-pop-camp{border-bottom:1px solid #dde1e8;padding-bottom:14px;margin-bottom:14px}',
       '#fc-popup-wurzel .fc-pop-camp:last-of-type{border-bottom:none;margin-bottom:0;padding-bottom:0}',
