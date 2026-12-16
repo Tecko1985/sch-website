@@ -339,6 +339,10 @@ def lade_beitraege():
         d["galerie"] = [g for g in d.get("galerie", []) if re.match(r"^assets/(?:beitraege|seiten)/[a-z0-9._-]+$", g)]
         if d["bild"] and not re.match(r"^assets/(?:beitraege|seiten)/[a-z0-9._-]+$", d["bild"]):
             d["bild"] = ""
+        # eigenes Bild nur für die Vorschau-Karten (Startseite, News); die Beitragsseite zeigt weiter "bild"
+        d["kartenbild"] = d.get("kartenbild") or ""
+        if not re.match(r"^assets/(?:beitraege|seiten)/[a-z0-9._-]+$", d["kartenbild"]):
+            d["kartenbild"] = ""
         if not isinstance(d.get("spiel"), dict):
             d["spiel"] = {}
         doppel_bild(d)
@@ -474,7 +478,7 @@ def alle_eintraege(news, beitraege):
     neue = {d["seite"] for d in beitraege}
     liste = [k for k in lies_news(news) if k["seite"] not in neue]
     for d in beitraege:
-        liste.append({"seite": d["seite"], "bild": d["bild"] or "assets/hero.jpg", "datum": d["datum"],
+        liste.append({"seite": d["seite"], "bild": d["kartenbild"] or d["bild"] or "assets/hero.jpg", "datum": d["datum"],
                       "titel_html": html.escape(d["titel"], quote=False), "teaser_html": html.escape(d["teaser"], quote=False),
                       "zeit": d.get("zeit") or "", "ab": d.get("ab") or ""})
     for k in liste:
