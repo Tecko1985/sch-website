@@ -87,9 +87,11 @@
       'display:flex;align-items:center;justify-content:center;padding:16px;',
       'font-family:"Segoe UI",system-ui,sans-serif;line-height:1.5;color:#1e2330}',
       '#fc-popup-wurzel *{box-sizing:border-box;margin:0;padding:0}',
-      // 560 statt 460 px: am Rechner ist das Plakat sonst nur halb so gross wie
-      // auf dem Handy, wo ohnehin die Fensterbreite bestimmt.
-      '#fc-popup-wurzel .fc-pop{background:#fff;border-radius:14px;max-width:560px;width:100%;',
+      // Bis 900 px breit (Wunsch 17.12.2026, vorher fest 560: am Rechner zu
+      // klein). Das Plakat ist 16:9 und hoechstens 62vh hoch, also 62vh*16/9 =
+      // 110vh breit. Breiter darf das Fenster nicht werden, sonst stehen weisse
+      // Balken neben dem Plakat. Am Handy bestimmt weiter die Schirmbreite.
+      '#fc-popup-wurzel .fc-pop{background:#fff;border-radius:14px;max-width:560px;max-width:clamp(560px,110vh,900px);width:100%;',
       'max-height:calc(100vh - 32px);overflow-y:auto;box-shadow:0 8px 40px rgba(0,0,0,.3);position:relative}',
       // Rechtes Polster 58 statt 46 px: der Schliessen-Knopf ist auf Fingerbreite
       // gewachsen und laege sonst ueber der Ueberschrift.
