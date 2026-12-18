@@ -68,6 +68,15 @@ def main():
                  "matches": [{"home": 1, "away": 2} for _ in range(10)]}
         zusage(ruf(aktion="stand", code=code, stand=stand,
                    teamcodes={"1": hashlib.sha256(b"team").hexdigest()})[0] == 200, "Stand gespeichert")
+        probe = dict(stand, matches=[{"home": 1, "away": 2, "done": True, "score": [9, 9]}])
+        zusage(ruf(aktion="stand", code=code, stand=probe, testlauf=True,
+                   teamcodes={"1": hashlib.sha256(b"anders").hexdigest()})[1].get("veroeffentlicht") is False,
+               "Testlauf: Antwort meldet „nicht veröffentlicht“")
+        oeffentlich = ruf()[1]
+        zusage("testlauf" not in oeffentlich and not oeffentlich["matches"][0].get("done"),
+               "Testlauf: öffentlicher Stand bleibt unverändert")
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api.php?test=1", timeout=20) as r:
+            zusage(json.loads(r.read()).get("testlauf") is True, "Testlauf: Teststand mit ?test=1 abrufbar")
         ich = [ruf(aktion="tipp_anmelden", name=f"Probe{i}", ab18=True, bedingungen=True) for i in range(6)]
         zusage(all(s == 200 for s, _ in ich), "sechs Anmeldungen")
         zusage(ruf(aktion="tipp_anmelden", name="probe1", ab18=True, bedingungen=True)[0] == 400, "doppelter Spitzname abgewiesen")
