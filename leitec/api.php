@@ -13,6 +13,9 @@
 // Aufstellungen (Spielernamen) sind NICHT öffentlich. Daten außerhalb des Webordners in ~/leitec-daten
 // (wie die Besucherstatistik), damit der Upload (rsync --delete) sie nicht löscht.
 // Der Abholcode liegt nur auf dem Mac (LEITEC-CUP/webseite_code.txt); hier steht nur sein SHA-256.
+// Testlauf (18.12.2026): Schickt die Steuerung den Stand mit "testlauf": true (Schalter in der Steuerung),
+//   wird er NICHT veröffentlicht – Website, Tippspiel und die Canva-Automatik lesen weiter den echten Stand.
+//   Der Teststand landet nur in stand-test.json und ist mit GET ?test=1 zum Prüfen abrufbar.
 // Freigegeben im Job "hetzner" (seite.yml) mit festem SHA-256 – nach jeder Änderung dort eintragen.
 
 header('Content-Type: application/json; charset=utf-8');
@@ -101,9 +104,11 @@ $STAND = $ordner . '/stand.json';
 $TEAMS = $ordner . '/teams.json';
 $AUFST = $ordner . '/aufstellungen.json';
 $TIPPS = $ordner . '/tipps.json';
+$TEST  = $ordner . '/stand-test.json';
 
 $methode = $_SERVER['REQUEST_METHOD'] ?? '';
 if ($methode === 'GET') {
+  if (isset($_GET['test'])) { $s = lies($TEST); antwort(200, $s ? $s : array('leer' => true, 'testlauf' => true)); }
   $s = lies($STAND);
   antwort(200, $s ? $s : array('leer' => true));
 }
@@ -129,9 +134,16 @@ if ($aktion === 'stand' || $aktion === 'abholen' || $aktion === 'leeren' || $akt
     if (preg_match('/^[0-9]{1,2}$/', (string)$id) && preg_match('/^[0-9a-f]{64}$/', (string)$h)) $teams[(string)$id] = (string)$h;
   }
   $stand['aktualisiert'] = time();
+  if (!empty($d['testlauf']) || !empty($stand['testlauf'])) {
+    // Testlauf: nichts veröffentlichen, echten Stand und Teamlinks unverändert lassen
+    $stand['testlauf'] = true;
+    schreib($TEST, $stand);
+    antwort(200, array('ok' => true, 'testlauf' => true, 'veroeffentlicht' => false));
+  }
+  unset($stand['testlauf']);
   schreib($STAND, $stand);
   schreib($TEAMS, $teams);
-  antwort(200, array('ok' => true));
+  antwort(200, array('ok' => true, 'testlauf' => false, 'veroeffentlicht' => true));
 }
 
 // ---------------------------------------------------------------- Mannschaften (Teamlink)
