@@ -715,3 +715,5 @@ h2 .tl-logo{margin-left:0}
 .lw-held::after{background:linear-gradient(0deg,#0b1a38b3,#0b1a3800 75%)}
 @media(min-width:768px){.lw-held{min-height:clamp(340px,26vw,520px)}}
 .lw-held>img{object-position:center bottom}
+
+.ta-wahl{display:grid;grid-template-columns:1fr 1fr;gap:14px}.ta-wahl label{display:flex;flex-direction:column;gap:6px;font:700 13px 'SCH Barlow',Arial,sans-serif;letter-spacing:.5px;text-transform:uppercase;color:#5f6a7b}.ta-wahl select{width:100%;font:16px 'SCH Barlow',Arial,sans-serif;padding:10px;border:1px solid #c9d1dd;border-radius:4px;background:#fff;color:#1b2d4f;text-transform:none;letter-spacing:0}@media(max-width:600px){.ta-wahl{grid-template-columns:1fr}}

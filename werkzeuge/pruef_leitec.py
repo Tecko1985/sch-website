@@ -68,6 +68,15 @@ def main():
                  "matches": [{"home": 1, "away": 2} for _ in range(10)]}
         zusage(ruf(aktion="stand", code=code, stand=stand,
                    teamcodes={"1": hashlib.sha256(b"team").hexdigest()})[0] == 200, "Stand gespeichert")
+        probe = dict(stand, matches=[{"home": 1, "away": 2, "done": True, "score": [9, 9]}])
+        zusage(ruf(aktion="stand", code=code, stand=probe, testlauf=True,
+                   teamcodes={"1": hashlib.sha256(b"anders").hexdigest()})[1].get("veroeffentlicht") is False,
+               "Testlauf: Antwort meldet „nicht veröffentlicht“")
+        oeffentlich = ruf()[1]
+        zusage("testlauf" not in oeffentlich and not oeffentlich["matches"][0].get("done"),
+               "Testlauf: öffentlicher Stand bleibt unverändert")
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/api.php?test=1", timeout=20) as r:
+            zusage(json.loads(r.read()).get("testlauf") is True, "Testlauf: Teststand mit ?test=1 abrufbar")
         ich = [ruf(aktion="tipp_anmelden", name=f"Probe{i}", ab18=True, bedingungen=True) for i in range(6)]
         zusage(all(s == 200 for s, _ in ich), "sechs Anmeldungen")
         zusage(ruf(aktion="tipp_anmelden", name="probe1", ab18=True, bedingungen=True)[0] == 400, "doppelter Spitzname abgewiesen")
@@ -89,6 +98,29 @@ def main():
         zusage(all("hash" not in s for s in alle.values()), "Zugangscodes werden nicht mit abgeholt")
         zusage(ruf(aktion="speichern", team="1", token="team", players=[{"number": 7, "name": "Probe"}])[0] == 200
                and ruf(aktion="laden", team="1", token="team")[1]["players"][0]["number"] == 7, "Aufstellung gespeichert und geladen")
+        # Wahl bester Spieler / bester Torwart
+        ruf(aktion="speichern", team="1", token="team",
+            players=[{"number": 7, "name": "Probe"}, {"number": 1, "name": "Halter", "keeper": True}])
+        geladen = ruf(aktion="laden", team="1", token="team")[1]
+        zusage(sorted(k["key"] for k in geladen["kandidaten"]) == ["1:1", "1:7"] and geladen["wahl_zu"] is False,
+               "Wahl: Kandidaten aus der Aufstellung, Wahl offen")
+        zusage(ruf(aktion="waehlen", team="1", token="team", spieler="1:7", torwart="1:7")[0] == 400,
+               "Wahl: Feldspieler als Torwart abgewiesen")
+        zusage(ruf(aktion="waehlen", team="1", token="team", spieler="1:99", torwart="1:1")[0] == 400,
+               "Wahl: Spieler ohne Aufstellung abgewiesen")
+        zusage(ruf(aktion="waehlen", team="1", token="falsch", spieler="1:7", torwart="1:1")[0] == 403,
+               "Wahl: nur mit gültigem Teamlink")
+        zusage(ruf(aktion="waehlen", team="1", token="team", spieler="1:7", torwart="1:1")[0] == 200
+               and ruf(aktion="laden", team="1", token="team")[1]["wahl"]["torwart"] == "1:1", "Wahl: gespeichert und geladen")
+        z = ruf(aktion="abholen", code=code)[1]["wahl"]["zaehlung"]
+        zusage(z["spieler"][0]["key"] == "1:7" and z["spieler"][0]["stimmen"] == 1 and z["torwart"][0]["name"] == "Halter",
+               "Wahl: Steuerung holt Zählung ab")
+        zusage("kandidaten" not in json.dumps(ruf()[1]) and "Halter" not in json.dumps(ruf()[1]),
+               "Wahl: Namen nicht im öffentlichen Stand")
+        final = dict(stand, matches=[{"home": 1, "away": 2} for _ in range(15)] + [{"home": 1, "away": 2, "started": True}])
+        ruf(aktion="stand", code=code, stand=final, teamcodes={"1": hashlib.sha256(b"team").hexdigest()})
+        zusage(ruf(aktion="waehlen", team="1", token="team", spieler="1:7", torwart="1:1")[0] == 409
+               and ruf(aktion="laden", team="1", token="team")[1]["wahl_zu"] is True, "Wahl: ab Anpfiff des Finales geschlossen")
         pfad = os.path.join(daten, "tipps.json")
         zusage(os.path.exists(pfad), "Daten liegen im Wegwerf-Ordner")
         open(pfad, "w", encoding="utf-8").write('{"spieler":')
