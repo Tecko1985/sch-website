@@ -223,10 +223,46 @@
       $('small', li).textContent = datumDe(d.datum) + ' · ' + (d.rubrik || 'News');
       if (d.entwurf) { var m = document.createElement('span'); m.className = 'marke'; m.textContent = 'Entwurf'; $('b', li).appendChild(m); }
       else if (istGeplant(d)) { var g = document.createElement('span'); g.className = 'marke geplant'; g.textContent = 'Geplant ' + planText(d.geplant); $('b', li).appendChild(g); }
-      else { li.dataset.pruefen = b.slug; }
+      else { li.dataset.pruefen = b.slug; li.dataset.leser = b.slug; }
       ul.appendChild(li);
     });
     pruefeOnline(0);
+    zeigeLeser();
+  }
+
+  // ---------------------------------------------------------------- Leser je Beitrag
+  // Aufrufe der Beitragsseite aus dem eigenen Besucherzähler (statistik/daten.php, seit 17.11.2026),
+  // aufsummiert über alle Tage. Der Zähler speichert keine Kennung, daher Aufrufe, nicht verschiedene Personen.
+  // Nur in der Redaktion auf www.sc1911-heiligenstadt.de (daten.php erlaubt keinen Abruf von woanders).
+  var leserZahlen = null, leserZeit = 0;
+  function zeigeLeser() {
+    if (!schluessel || !/(^|\.)sc1911-heiligenstadt\.de$/.test(location.hostname)) return;
+    var frisch = leserZahlen && Date.now() - leserZeit < 120000;
+    var holen = frisch ? Promise.resolve(leserZahlen) : (function () {
+      var form = new URLSearchParams();
+      form.set('schluessel', schluessel);
+      form.set('monate', '24');
+      return fetch('../statistik/daten.php', { method: 'POST', body: form, cache: 'no-store', credentials: 'same-origin' })
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (j) {
+          var z = {}, tage = (j && j.tage) || {};
+          Object.keys(tage).forEach(function (t) {
+            var s = tage[t].seiten || {};
+            Object.keys(s).forEach(function (pfad) { z[pfad] = (z[pfad] || 0) + s[pfad]; });
+          });
+          leserZahlen = z; leserZeit = Date.now();
+          return z;
+        });
+    })();
+    holen.then(function (z) {
+      $$('[data-liste] li[data-leser]').forEach(function (li) {
+        var n = z['/seiten/beitrag-' + li.dataset.leser + '.html'] || 0;
+        var el = $('.leser', li);
+        if (!el) { el = document.createElement('span'); el.className = 'leser'; $('small', li).appendChild(el); }
+        el.textContent = ' · ' + n.toLocaleString('de-DE') + (n === 1 ? ' Aufruf' : ' Aufrufe');
+        el.title = 'So oft wurde die Beitragsseite aufgerufen (eigener Besucherzähler, ohne Bots).';
+      });
+    }).catch(function () { /* ohne Zahlen bleibt die Liste wie sie ist */ });
   }
 
   // ---------------------------------------------------------------- Online-Kontrolle
