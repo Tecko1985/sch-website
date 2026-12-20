@@ -143,7 +143,8 @@ def ohne_eigene_turniere(spiele):
     anderer Uhrzeit und Anschrift; es gilt unser Eintrag (S1-6)."""
     import turniere
     def halle(ort):
-        teile = [x.strip().lower() for x in (ort or "").split(",") if x.strip()]
+        # „Lorenz-Kellner-Halle“ (unsere Schreibweise) = „Lorenz-Kellner-Sporthalle“ (fussball.de)
+        teile = [x.strip().lower().replace("sporthalle", "halle") for x in (ort or "").split(",") if x.strip()]
         return teile[1] if len(teile) > 1 and teile[0] == "halle" else (teile[0] if teile else "")
     eigene = {(t["datum"], t["label"], halle(t["ort"])) for t in turniere.eigene_turniere(TURNIERE)}
     return [z for z in spiele if not halle(z["ort"]) or (z["datum"], z["label"], halle(z["ort"])) not in eigene]
