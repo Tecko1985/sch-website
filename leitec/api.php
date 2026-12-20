@@ -20,6 +20,9 @@
 //   jederzeit bis zum Anpfiff des Finales (Spiel 15). Wählbar sind nur Spieler aus den gespeicherten Aufstellungen,
 //   beim Torwart nur als Torhüter gekennzeichnete. Die Namen sehen nur Teamlink-Inhaber (nicht öffentlich);
 //   die Steuerung holt Stimmen und Zählung mit "abholen" ab.
+// Testseite (20.12.2026): seiten/leitec-aufstellung-test.html speichert über "test_laden"/"test_speichern"/"test_waehlen"
+//   OHNE Teamlink in eigene Dateien (aufstellungen-test.json, wahl-test.json). Diese Daten landen NIE in den echten
+//   Aufstellungen; "abholen" liefert sie getrennt als "test_aufstellungen"/"test_wahl", die Steuerung nutzt sie nur im Testlauf.
 // Freigegeben im Job "hetzner" (seite.yml) mit festem SHA-256 – nach jeder Änderung dort eintragen.
 
 header('Content-Type: application/json; charset=utf-8');
@@ -110,6 +113,8 @@ $AUFST = $ordner . '/aufstellungen.json';
 $TIPPS = $ordner . '/tipps.json';
 $TEST  = $ordner . '/stand-test.json';
 $WAHL  = $ordner . '/wahl.json';
+$AUFST_TEST = $ordner . '/aufstellungen-test.json';
+$WAHL_TEST  = $ordner . '/wahl-test.json';
 
 // Wählbare Spieler aus allen gespeicherten Aufstellungen, Schlüssel "Team:Nummer"
 function kandidaten($aufst, $stand) {
@@ -171,10 +176,12 @@ if ($aktion === 'stand' || $aktion === 'abholen' || $aktion === 'leeren' || $akt
   if ($aktion === 'abholen') {
     $tp = lies($TIPPS); $wahl = lies($WAHL); $aufst = lies($AUFST);
     antwort(200, array('aufstellungen' => $aufst, 'tipps' => tipps_ohne_codes($tp['spieler'] ?? array()),
-      'wahl' => array('stimmen' => $wahl, 'zaehlung' => wahl_zaehlung($wahl, kandidaten($aufst, lies($STAND))))));
+      'wahl' => array('stimmen' => $wahl, 'zaehlung' => wahl_zaehlung($wahl, kandidaten($aufst, lies($STAND)))),
+      'test_aufstellungen' => $ta = lies($AUFST_TEST),
+      'test_wahl' => array('stimmen' => $tw = lies($WAHL_TEST), 'zaehlung' => wahl_zaehlung($tw, kandidaten($ta, lies($STAND))))));
   }
   if ($aktion === 'tipps_leeren') { loesche($TIPPS); antwort(200, array('ok' => true)); }
-  if ($aktion === 'leeren') { loesche($AUFST); @unlink($TEAMS); @unlink($STAND); loesche($TIPPS); loesche($WAHL); @unlink($TEST); antwort(200, array('ok' => true)); }
+  if ($aktion === 'leeren') { loesche($AUFST); @unlink($TEAMS); @unlink($STAND); loesche($TIPPS); loesche($WAHL); @unlink($TEST); loesche($AUFST_TEST); loesche($WAHL_TEST); antwort(200, array('ok' => true)); }
   $stand = $d['stand'] ?? null;
   $codes = $d['teamcodes'] ?? null;
   if (!is_array($stand) || !is_array($codes)) antwort(400, array('fehler' => 'Stand fehlt'));
@@ -196,13 +203,15 @@ if ($aktion === 'stand' || $aktion === 'abholen' || $aktion === 'leeren' || $akt
 }
 
 // ---------------------------------------------------------------- Mannschaften (Teamlink)
+$test = in_array($aktion, array('test_laden', 'test_speichern', 'test_waehlen'), true);
+if ($test) { $aktion = substr($aktion, 5); $AUFST = $AUFST_TEST; $WAHL = $WAHL_TEST; }
 if ($aktion === 'laden' || $aktion === 'speichern' || $aktion === 'waehlen') {
   $id = (string)($d['team'] ?? '');
   $token = (string)($d['token'] ?? '');
   $teams = lies($TEAMS);
-  if (!preg_match('/^[0-9]{1,2}$/', $id) || !isset($teams[$id]) || $token === '' || !hash_equals($teams[$id], hash('sha256', $token))) {
+  if (!preg_match('/^[0-9]{1,2}$/', $id) || !isset($teams[$id]) || (!$test && ($token === '' || !hash_equals($teams[$id], hash('sha256', $token))))) {
     usleep(300000);
-    antwort(403, array('fehler' => 'Ungültiger Teamlink. Bitte den Link der Turnierleitung verwenden.'));
+    antwort(403, array('fehler' => $test ? 'Diese Mannschaft gibt es nicht.' : 'Ungültiger Teamlink. Bitte den Link der Turnierleitung verwenden.'));
   }
   $stand = lies($STAND);
   $name = '';
@@ -211,15 +220,16 @@ if ($aktion === 'laden' || $aktion === 'speichern' || $aktion === 'waehlen') {
   foreach (($stand['matches'] ?? array()) as $m) {
     if (!empty($m['started']) && ((string)($m['home'] ?? '') === $id || (string)($m['away'] ?? '') === $id)) $gesperrt = true;
   }
+  if ($test) $gesperrt = false;
   $alle = lies($AUFST);
   if ($aktion === 'laden') {
     $eigen = $alle[$id]['players'] ?? array();
     $wahl = lies($WAHL);
     antwort(200, array('name' => $name, 'players' => $eigen, 'gesperrt' => $gesperrt, 'zeit' => $alle[$id]['zeit'] ?? null,
-      'kandidaten' => array_values(kandidaten($alle, $stand)), 'wahl' => $wahl[$id] ?? null, 'wahl_zu' => wahl_zu($stand)));
+      'kandidaten' => array_values(kandidaten($alle, $stand)), 'wahl' => $wahl[$id] ?? null, 'wahl_zu' => !$test && wahl_zu($stand)));
   }
   if ($aktion === 'waehlen') {
-    if (wahl_zu($stand)) antwort(409, array('fehler' => 'Die Wahl ist seit dem Anpfiff des Finales geschlossen.'));
+    if (!$test && wahl_zu($stand)) antwort(409, array('fehler' => 'Die Wahl ist seit dem Anpfiff des Finales geschlossen.'));
     $kand = kandidaten($alle, $stand);
     $sp = (string)($d['spieler'] ?? ''); $tw = (string)($d['torwart'] ?? '');
     if ($sp !== '' && !isset($kand[$sp])) antwort(400, array('fehler' => 'Diesen Spieler gibt es in keiner Aufstellung (mehr). Bitte die Seite neu laden.'));

@@ -117,10 +117,26 @@ def main():
                "Wahl: Steuerung holt Zählung ab")
         zusage("kandidaten" not in json.dumps(ruf()[1]) and "Halter" not in json.dumps(ruf()[1]),
                "Wahl: Namen nicht im öffentlichen Stand")
+        # Testseite: ohne Teamlink, getrennt von den echten Aufstellungen
+        zusage(ruf(aktion="test_speichern", team="1", players=[{"number": 9, "name": "Testi", "keeper": True}])[0] == 200,
+               "Test: Aufstellung ohne Teamlink gespeichert")
+        zusage(ruf(aktion="test_speichern", team="5", players=[{"number": 9, "name": "Testi"}])[0] == 403,
+               "Test: unbekannte Mannschaft abgewiesen")
+        zusage(ruf(aktion="test_waehlen", team="1", spieler="1:9", torwart="1:9")[0] == 200, "Test: Wahl gespeichert")
+        zusage(ruf(aktion="laden", team="1", token="team")[1]["players"][0]["number"] == 1
+               and ruf(aktion="test_laden", team="1")[1]["players"][0]["name"] == "Testi", "Test: echte und Test-Aufstellung getrennt")
+        ab = ruf(aktion="abholen", code=code)[1]
+        zusage("Testi" not in json.dumps(ab["aufstellungen"]) and "Testi" not in json.dumps(ab["wahl"])
+               and ab["test_aufstellungen"]["1"]["players"][0]["name"] == "Testi"
+               and ab["test_wahl"]["zaehlung"]["torwart"][0]["key"] == "1:9", "Test: Steuerung holt Testdaten getrennt ab")
+        zusage(ruf(aktion="test_laden", team="1", token="falsch")[0] == 200 and ruf(aktion="laden", team="1")[0] == 403,
+               "Test: echte Aufstellung weiter nur mit Teamlink")
         final = dict(stand, matches=[{"home": 1, "away": 2} for _ in range(15)] + [{"home": 1, "away": 2, "started": True}])
         ruf(aktion="stand", code=code, stand=final, teamcodes={"1": hashlib.sha256(b"team").hexdigest()})
         zusage(ruf(aktion="waehlen", team="1", token="team", spieler="1:7", torwart="1:1")[0] == 409
                and ruf(aktion="laden", team="1", token="team")[1]["wahl_zu"] is True, "Wahl: ab Anpfiff des Finales geschlossen")
+        zusage(ruf(aktion="test_speichern", team="1", players=[{"number": 3, "name": "Testa"}])[0] == 200
+               and ruf(aktion="test_waehlen", team="1", spieler="1:3", torwart="")[0] == 200, "Test: nie gesperrt")
         pfad = os.path.join(daten, "tipps.json")
         zusage(os.path.exists(pfad), "Daten liegen im Wegwerf-Ordner")
         open(pfad, "w", encoding="utf-8").write('{"spieler":')
