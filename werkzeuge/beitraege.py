@@ -295,7 +295,7 @@ TIPPSPIEL_HINWEIS = (
     '<h3 style="color:#fff;margin:0 0 8px">Tippspiel zum Leitec® Cup</h3>'
     '<p style="color:#fff;margin:0">Beim Leitec® Cup gibt es ein Tippspiel: Tippt die Ergebnisse der Spiele und gewinnt '
     'einen von drei tollen Preisen. Die Teilnahme ist kostenlos und ab 18 Jahren möglich. '
-    '<strong>Mehr Informationen gibt es am Spieltag in der Dreifelderhalle.</strong></p></aside>')
+    '<strong>Mehr Informationen gibt es am Spieltag in der Lorenz-Kellner-Halle.</strong></p></aside>')
 
 
 def tippspiel_hinweis(d):
