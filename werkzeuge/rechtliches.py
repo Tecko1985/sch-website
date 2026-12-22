@@ -16,7 +16,7 @@ import re
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VORLAGE = "seiten/datenschutz.html"
-STAND = "15.12.2026"
+STAND = "22.12.2026"
 
 IMPRESSUM = """
 <h2>Angaben gemäß § 5 DDG</h2>
@@ -62,7 +62,8 @@ DATENSCHUTZ = """
 <h2>7. Leitec® Cup: Tippspiel und Aufstellungen</h2>
 <p>Macht ihr beim <a href="leitec-tippspiel.html">Tippspiel</a> mit, speichern wir auf unserem Webserver bei Hetzner euren Spitznamen, eure Tipps mit Zeitpunkt und einen Zugangscode. Das brauchen wir, damit ihr mitspielen könnt (Art. 6 Abs. 1 lit. b DSGVO). Spitzname, Punkte und Platz stehen öffentlich in der Rangliste auf der Seite und auf der LED-Wand in der Halle. Damit sich niemand massenhaft anmeldet, zählen wir die Anmeldungen je Anschluss und Tag; dafür speichern wir eine Prüfsumme der IP-Adresse, nicht die Adresse selbst und ohne Verbindung zu eurer Teilnahme (Art. 6 Abs. 1 lit. f DSGVO).</p>
 <p>Euer Browser merkt sich auf eurem Gerät die Teilnahme und einen Vermerk, dass ihr schon mitgemacht habt: im lokalen Speicher und in einem Cookie, das nach höchstens 90 Tagen abläuft. So müsst ihr euch nicht erneut anmelden, und je Handy ist nur eine Teilnahme möglich. Alle Tippspiel-Daten auf dem Server löschen wir spätestens vier Wochen nach dem Turnier.</p>
-<p>Die Mannschaften des Turniers tragen ihre Aufstellung (Rückennummer, Name, Torhüter) über einen eigenen Link selbst ein. Die Namen liegen auf demselben Webserver, stehen nicht auf der Website und sind nur für die Turnierleitung und die jeweilige Mannschaft abrufbar. In der Halle erscheinen sie auf der LED-Wand (Art. 6 Abs. 1 lit. f DSGVO).</p>
+<p>Die Mannschaften des Turniers tragen ihre Aufstellung (Rückennummer, Name, Torhüter) über einen eigenen Link selbst ein. Die Namen liegen auf demselben Webserver und stehen nicht öffentlich auf der Website. Abrufen können sie die Turnierleitung und, über ihren eigenen Link, die teilnehmenden Mannschaften: Jede sieht ihre eigene Aufstellung und für die Wahl auch Namen und Rückennummern aus den Aufstellungen der anderen. In der Halle erscheinen die Namen auf der LED-Wand (Art. 6 Abs. 1 lit. f DSGVO).</p>
+<p>Über denselben Link wählt jede Mannschaft den besten Spieler und den besten Torwart des Turniers unter den Spielern der anderen Mannschaften. Dazu speichern wir auf dem Webserver, welche Mannschaft wen gewählt hat, mit Name, Rückennummer und Zeitpunkt. Wer die Stimme innerhalb der Mannschaft abgegeben hat, speichern wir nicht. Die Stimmen ruft die Turnierleitung ab und zählt sie aus; jede Mannschaft sieht über ihren Link nur ihre eigene Stimme (Art. 6 Abs. 1 lit. f DSGVO).</p>
 <h2>8. Livestream erst nach Klick</h2>
 <p>Auf manchen Turnierseiten gibt es einen Livestream über Twitch. Den Player laden wir erst, wenn ihr auf „Livestream starten“ klickt. Vorher geht keine Anfrage an Twitch. Nach dem Klick überträgt euer Browser Daten wie die IP-Adresse an Twitch (Twitch Interactive, Inc., USA, ein Unternehmen von Amazon); Twitch kann dabei auch Cookies setzen. Mehr dazu in der <a href="https://www.twitch.tv/p/de-de/legal/privacy-notice/">Datenschutzerklärung von Twitch</a>.</p>
 <h2>9. Instagram-Beiträge</h2>
