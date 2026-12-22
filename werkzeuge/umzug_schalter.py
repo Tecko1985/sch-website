@@ -35,6 +35,7 @@ NL_HETZNER = ("Diese Seite selbst liegt auf einem Webserver der Hetzner Online G
               "91710 Gunzenhausen, in Deutschland, die für uns als Auftragsverarbeiter nach Art. 28 DSGVO arbeitet: "
               "Dein Browser schickt dabei technisch notwendige Daten an den Server, insbesondere deine IP-Adresse; "
               "der Server speichert sie für begrenzte Zeit in Protokolldateien.")
+NUR_MIT_LINK = '<meta name="robots" content="noindex,nofollow">'  # bleibt stehen, Seite kommt nicht in die Sitemap (S1-3)
 TEXTDATEIEN = (".html", ".js", ".css", ".xml", ".json", ".txt", ".webmanifest")
 
 
@@ -87,7 +88,7 @@ def main():
                 for alt, datei in ((ALT + "impressum-2/", "impressum.html"), (ALT + "datenschutz/", "datenschutz.html")):
                     neu, n = re.subn(re.escape(alt), hoch + datei, neu)
                     zaehler["rechtliches"] += n
-                if not entwurf and rel != "404.html":
+                if not entwurf and rel != "404.html" and NUR_MIT_LINK not in neu:
                     seiten.append(rel)
                 # Besucherzähler (assets/zaehler.js -> statistik/zaehlen.php) nur auf der echten Seite, nicht in
                 # Entwürfen, Redaktion und Webmail; nur einmal je Seite

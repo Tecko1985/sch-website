@@ -18,6 +18,7 @@ import sys
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VORLAGE = "seiten/datenschutz.html"
 AUSLASSEN = {"suche.html", "news.html", "datenschutz-neu.html"}
+NUR_MIT_LINK = '<meta name="robots" content="noindex,nofollow">'  # gleich in werkzeuge/umzug_schalter.py
 TEXTLAENGE = 700
 
 
@@ -59,6 +60,10 @@ def index(ziel):
         # (Bugjagd 16.11.2026 H2-9), sonst stünden Titel und Text schon vorher in suche-index.json.
         if "html.vorab-wartet" in open(pfad, encoding="utf-8", errors="replace").read():
             print(f"  {name}: geplant, noch nicht im Suchindex")
+            continue
+        # Nur mit Link gedachte Seiten (Leitec-Aufstellung und ihre Testseite) tragen "noindex,nofollow" (S1-3, 22.12.2026)
+        if NUR_MIT_LINK in open(pfad, encoding="utf-8", errors="replace").read():
+            print(f"  {name}: nur mit Link gedacht, nicht im Suchindex")
             continue
         eintraege.append(eintrag(pfad, "seiten/" + name))
     with open(os.path.join(ziel, "suche-index.json"), "w", encoding="utf-8", newline="\n") as f:
