@@ -33,6 +33,7 @@ SPIELDAUER = datetime.timedelta(minutes=180)  # danach gilt ein Spiel ohne FuPa-
 NACHLAUF = datetime.timedelta(minutes=15)     # so lange nach Abpfiff läuft der Ablauf weiter
 HOECHSTENS = datetime.timedelta(hours=5)
 TAKT = 60  # Sekunden
+AUFFRISCHEN = datetime.timedelta(minutes=10)  # auch ohne Änderung neu veröffentlichen: live.js blendet nach 30 Minuten aus
 TURNIER_TAKT = datetime.timedelta(minutes=2)  # meinturnierplan höchstens so oft abfragen
 
 try:
@@ -317,7 +318,7 @@ def veroeffentlichen(inhalt):
 
 
 def laufen():
-    start, liste, zuletzt, alt, ende_seit = jetzt(), [], None, None, None
+    start, liste, zuletzt, alt, ende_seit, gesendet = jetzt(), [], None, None, None, None
     while jetzt() - start < HOECHSTENS:
         if zuletzt is None or jetzt() - zuletzt > datetime.timedelta(minutes=10):
             try:  # Spielliste alle 10 Minuten neu (z. B. Anpfiff eines weiteren Spiels)
@@ -334,10 +335,10 @@ def laufen():
             time.sleep(TAKT)
             continue
         vergleich = json.dumps([inhalt["spiele"], inhalt.get("turniere")], sort_keys=True)
-        if vergleich != alt:
+        if vergleich != alt or jetzt() - gesendet >= AUFFRISCHEN:
             try:
                 veroeffentlichen(inhalt)
-                alt = vergleich
+                alt, gesendet = vergleich, jetzt()
                 print(jetzt().strftime("%H:%M:%S"), " · ".join(f'{s["mannschaft"]} {s["status"]} {s["tore"]}' for s in inhalt["spiele"]))
             except subprocess.CalledProcessError as fehler:
                 print(f"Push fehlgeschlagen: {fehler}", file=sys.stderr)
