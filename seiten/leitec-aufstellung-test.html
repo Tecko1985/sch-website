@@ -56,7 +56,17 @@
       '<label><input type="checkbox" aria-label="Torhüter"> TW</label><button type="button" class="ta-weg" aria-label="Spieler entfernen">×</button>';
     var i = d.querySelectorAll('input');
     i[0].value = p.number || ''; i[1].value = p.name || ''; i[2].checked = !!p.keeper;
-    d.querySelector('.ta-weg').onclick = function () { d.remove(); };
+    var weg = d.querySelector('.ta-weg');
+    function benenne() {
+      var wer = i[1].value.trim() || (i[0].value ? 'Nummer ' + i[0].value : '');
+      weg.setAttribute('aria-label', wer ? 'Spieler ' + wer + ' entfernen' : 'Leere Zeile entfernen');
+    }
+    i[0].oninput = i[1].oninput = benenne; benenne();
+    weg.onclick = function () {
+      var nachbar = d.nextElementSibling || d.previousElementSibling;
+      d.remove();
+      (nachbar ? nachbar.querySelector('.ta-weg') : $('[data-ta-neu]')).focus();
+    };
     if (gesperrt) d.querySelectorAll('input,button').forEach(function (x) { x.disabled = true; });
     zeilen.appendChild(d);
     return d;
