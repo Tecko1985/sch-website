@@ -122,7 +122,7 @@ jobs:
               statistik/zaehlen.php) soll=6e3b2b3718e058ae7a7f9d3b479b06a46ed31ab18b1ecdb12da1f79338d5b669 ;;
               statistik/daten.php) soll=84dfb6e81e7fd11da58768a83bc79312d63a2465026cb1945b2c9c868851619c ;;
               # Leitec Cup 2027 (01.12.2026): Turnierstand und Aufstellungen zwischen Hallensteuerung und Website
-              leitec/api.php) soll=0fe13f6b1aeb684df2398c22507a8d82a45d8dd79fea2424f64e51ef4cce316c ;;
+              leitec/api.php) soll=b6e0a1bfae24e7c05933b8874b66ffb475c34863bd689a4f93b69b3e8f0e0e61 ;;
               *) echo "::error::Nicht erlaubt im Webordner: $f"; fehler=1; continue ;;
             esac
             ist=$(sha256sum "$f" | cut -d' ' -f1)

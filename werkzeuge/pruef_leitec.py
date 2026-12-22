@@ -64,10 +64,10 @@ def main():
                 time.sleep(0.1)
         zusage(ruf() == (200, {"leer": True}), "ohne Stand: leer")
         zusage(ruf(aktion="stand", code="falsch")[0] == 403, "falscher Abholcode wird abgewiesen")
-        stand = {"tipp": {"locked": False}, "teams": [{"id": 1, "name": "Probe"}],
+        stand = {"tipp": {"locked": False}, "teams": [{"id": 1, "name": "Probe"}, {"id": 2, "name": "Gast"}],
                  "matches": [{"home": 1, "away": 2} for _ in range(10)]}
-        zusage(ruf(aktion="stand", code=code, stand=stand,
-                   teamcodes={"1": hashlib.sha256(b"team").hexdigest()})[0] == 200, "Stand gespeichert")
+        teamcodes = {"1": hashlib.sha256(b"team").hexdigest(), "2": hashlib.sha256(b"gast").hexdigest()}
+        zusage(ruf(aktion="stand", code=code, stand=stand, teamcodes=teamcodes)[0] == 200, "Stand gespeichert")
         probe = dict(stand, matches=[{"home": 1, "away": 2, "done": True, "score": [9, 9]}])
         zusage(ruf(aktion="stand", code=code, stand=probe, testlauf=True,
                    teamcodes={"1": hashlib.sha256(b"anders").hexdigest()})[1].get("veroeffentlicht") is False,
@@ -101,20 +101,58 @@ def main():
         # Wahl bester Spieler / bester Torwart
         ruf(aktion="speichern", team="1", token="team",
             players=[{"number": 7, "name": "Probe"}, {"number": 1, "name": "Halter", "keeper": True}])
-        geladen = ruf(aktion="laden", team="1", token="team")[1]
+        geladen = ruf(aktion="laden", team="2", token="gast")[1]
         zusage(sorted(k["key"] for k in geladen["kandidaten"]) == ["1:1", "1:7"] and geladen["wahl_zu"] is False,
                "Wahl: Kandidaten aus der Aufstellung, Wahl offen")
-        zusage(ruf(aktion="waehlen", team="1", token="team", spieler="1:7", torwart="1:7")[0] == 400,
+        zusage(ruf(aktion="laden", team="1", token="team")[1]["kandidaten"] == [], "Wahl: eigene Spieler stehen nicht zur Auswahl")
+        zusage(ruf(aktion="waehlen", team="1", token="team", spieler="1:7", torwart="")[0] == 400
+               and ruf(aktion="waehlen", team="1", token="team", spieler="", torwart="1:1")[0] == 400,
+               "Wahl: Stimme für eigene Spieler abgewiesen")
+        zusage(ruf(aktion="waehlen", team="2", token="gast", spieler="1:7", torwart="1:7")[0] == 400,
                "Wahl: Feldspieler als Torwart abgewiesen")
-        zusage(ruf(aktion="waehlen", team="1", token="team", spieler="1:99", torwart="1:1")[0] == 400,
+        zusage(ruf(aktion="waehlen", team="2", token="gast", spieler="1:99", torwart="1:1")[0] == 400,
                "Wahl: Spieler ohne Aufstellung abgewiesen")
-        zusage(ruf(aktion="waehlen", team="1", token="falsch", spieler="1:7", torwart="1:1")[0] == 403,
+        zusage(ruf(aktion="waehlen", team="2", token="falsch", spieler="1:7", torwart="1:1")[0] == 403,
                "Wahl: nur mit gültigem Teamlink")
-        zusage(ruf(aktion="waehlen", team="1", token="team", spieler="1:7", torwart="1:1")[0] == 200
-               and ruf(aktion="laden", team="1", token="team")[1]["wahl"]["torwart"] == "1:1", "Wahl: gespeichert und geladen")
-        z = ruf(aktion="abholen", code=code)[1]["wahl"]["zaehlung"]
+        zusage(ruf(aktion="waehlen", team="2", token="gast", spieler="1:7", torwart="", spieler_name="Jemand anders")[0] == 409,
+               "Wahl: angezeigter Name passt nicht mehr zur Nummer")
+        zusage(ruf(aktion="waehlen", team="2", token="gast", spieler="1:7", torwart="1:1", spieler_name="Probe", torwart_name="Halter")[0] == 200
+               and ruf(aktion="laden", team="2", token="gast")[1]["wahl"]["torwart"] == "1:1", "Wahl: gespeichert und geladen")
+
+        def zaehlung():
+            return ruf(aktion="abholen", code=code)[1]["wahl"]["zaehlung"]
+
+        z = zaehlung()
         zusage(z["spieler"][0]["key"] == "1:7" and z["spieler"][0]["stimmen"] == 1 and z["torwart"][0]["name"] == "Halter",
                "Wahl: Steuerung holt Zählung ab")
+
+        # Gesamtprüfung 22.12.2026 S1-1: Aufstellung ändert sich nach der Wahl
+        def aufstellung(*spieler):
+            return ruf(aktion="speichern", team="1", token="team",
+                       players=[{"number": n, "name": name, "keeper": tw} for n, name, tw in spieler])[0]
+
+        def namen():
+            z = zaehlung()
+            return [[(p["name"], p["number"], p["stimmen"]) for p in z[art]] for art in ("spieler", "torwart")]
+
+        aufstellung((7, "Neuer", False), (10, "Probe", False), (12, "Halter", True))
+        zusage(namen() == [[("Probe", 10, 1)], [("Halter", 12, 1)]], "Wahl: Stimme folgt dem Spieler zur neuen Nummer")
+        aufstellung((7, "Neuer", False), (1, "Halter", False))
+        w = ruf(aktion="laden", team="2", token="gast")[1]["wahl"]
+        zusage(namen() == [[], []] and w["spieler"] == "" and w["verfallen"] == ["spieler", "torwart"],
+               "Wahl: Spieler fehlt / kein Torhüter mehr: zählt für niemanden, Mannschaft erfährt es")
+        aufstellung((7, "Probe", False), (1, "Halter", True))
+        zusage(namen() == [[("Probe", 7, 1)], [("Halter", 1, 1)]], "Wahl: Aufstellung wieder wie vorher: Stimme gilt wieder")
+        # Stimmen von vor dem 22.12.2026 (ohne Namen) gelten weiter und wandern bei Änderungen auch nicht
+        alt = os.path.join(daten, "wahl.json")
+        open(alt, "w", encoding="utf-8").write('{"2":{"spieler":"1:7","torwart":"1:1","zeit":1}}')
+        zusage(namen() == [[("Probe", 7, 1)], [("Halter", 1, 1)]], "Wahl: alte Stimme ohne Namen gilt weiter")
+        aufstellung((7, "Neuer", False), (10, "Probe", False), (1, "Halter", True))
+        zusage(namen() == [[("Probe", 10, 1)], [("Halter", 1, 1)]], "Wahl: alte Stimme bleibt beim gewählten Spieler")
+        open(alt, "w", encoding="utf-8").write('{"1":{"spieler":"1:7","torwart":"1:1","zeit":1}}')
+        zusage(namen() == [[], []] and ruf(aktion="laden", team="1", token="team")[1]["wahl"]["verfallen"] == ["spieler", "torwart"]
+               and "1:7" in open(alt, encoding="utf-8").read(), "Wahl: alte Stimme für eigene Spieler zählt nicht, bleibt gespeichert")
+        aufstellung((7, "Probe", False), (1, "Halter", True))
         zusage("kandidaten" not in json.dumps(ruf()[1]) and "Halter" not in json.dumps(ruf()[1]),
                "Wahl: Namen nicht im öffentlichen Stand")
         # Testseite: ohne Teamlink, getrennt von den echten Aufstellungen
@@ -122,7 +160,8 @@ def main():
                "Test: Aufstellung ohne Teamlink gespeichert")
         zusage(ruf(aktion="test_speichern", team="5", players=[{"number": 9, "name": "Testi"}])[0] == 403,
                "Test: unbekannte Mannschaft abgewiesen")
-        zusage(ruf(aktion="test_waehlen", team="1", spieler="1:9", torwart="1:9")[0] == 200, "Test: Wahl gespeichert")
+        zusage(ruf(aktion="test_waehlen", team="2", spieler="1:9", torwart="1:9")[0] == 200
+               and ruf(aktion="test_waehlen", team="1", spieler="1:9", torwart="1:9")[0] == 400, "Test: Wahl gespeichert, eigene Spieler nicht")
         zusage(ruf(aktion="laden", team="1", token="team")[1]["players"][0]["number"] == 1
                and ruf(aktion="test_laden", team="1")[1]["players"][0]["name"] == "Testi", "Test: echte und Test-Aufstellung getrennt")
         ab = ruf(aktion="abholen", code=code)[1]
@@ -132,11 +171,11 @@ def main():
         zusage(ruf(aktion="test_laden", team="1", token="falsch")[0] == 200 and ruf(aktion="laden", team="1")[0] == 403,
                "Test: echte Aufstellung weiter nur mit Teamlink")
         final = dict(stand, matches=[{"home": 1, "away": 2} for _ in range(15)] + [{"home": 1, "away": 2, "started": True}])
-        ruf(aktion="stand", code=code, stand=final, teamcodes={"1": hashlib.sha256(b"team").hexdigest()})
-        zusage(ruf(aktion="waehlen", team="1", token="team", spieler="1:7", torwart="1:1")[0] == 409
-               and ruf(aktion="laden", team="1", token="team")[1]["wahl_zu"] is True, "Wahl: ab Anpfiff des Finales geschlossen")
+        ruf(aktion="stand", code=code, stand=final, teamcodes=teamcodes)
+        zusage(ruf(aktion="waehlen", team="2", token="gast", spieler="1:7", torwart="1:1")[0] == 409
+               and ruf(aktion="laden", team="2", token="gast")[1]["wahl_zu"] is True, "Wahl: ab Anpfiff des Finales geschlossen")
         zusage(ruf(aktion="test_speichern", team="1", players=[{"number": 3, "name": "Testa"}])[0] == 200
-               and ruf(aktion="test_waehlen", team="1", spieler="1:3", torwart="")[0] == 200, "Test: nie gesperrt")
+               and ruf(aktion="test_waehlen", team="2", spieler="1:3", torwart="")[0] == 200, "Test: nie gesperrt")
         pfad = os.path.join(daten, "tipps.json")
         zusage(os.path.exists(pfad), "Daten liegen im Wegwerf-Ordner")
         open(pfad, "w", encoding="utf-8").write('{"spieler":')

@@ -11,7 +11,7 @@
 <p class="ta-meldung" data-ta-meldung role="status" aria-live="polite"></p>
 <div class="ta-karte" data-tw-karte hidden>
 <h2>Wahl: Bester Spieler &amp; bester Torwart</h2>
-<p class="tp-hinweis" data-tw-info>Wählt den besten Spieler und den besten Torwart des Turniers. Zur Auswahl stehen alle Spieler aus den eingetragenen Aufstellungen, beim Torwart nur die Torhüter. Ihr könnt eure Wahl bis zum Anpfiff des Finales ändern.</p>
+<p class="tp-hinweis" data-tw-info>Wählt den besten Spieler und den besten Torwart des Turniers. Zur Auswahl stehen die Spieler der anderen Mannschaften, beim Torwart nur die Torhüter. Eigene Spieler könnt ihr nicht wählen. Ihr könnt eure Wahl bis zum Anpfiff des Finales ändern.</p>
 <div class="ta-wahl"><label>Bester Spieler<select data-tw-spieler></select></label><label>Bester Torwart<select data-tw-torwart></select></label></div>
 <div class="ta-knoepfe"><button type="button" class="ta-speichern" data-tw-speichern>Wahl speichern</button></div>
 <p class="ta-meldung" data-tw-meldung role="status" aria-live="polite"></p>
@@ -73,9 +73,13 @@
     $('[data-ta-neu]').disabled = $('[data-ta-speichern]').disabled = gesperrt;
     wahl(j);
   }).catch(function (e) { melde(e.message); });
-  // Wahl bester Spieler / bester Torwart: nur Spieler aus den gespeicherten Aufstellungen
+  // Wahl bester Spieler / bester Torwart: nur Spieler aus den gespeicherten Aufstellungen der anderen Mannschaften
+  var kandidaten = [];
+  function kandidatName(key) { var p = kandidaten.filter(function (x) { return x.key === key; })[0]; return p ? p.name : ''; }
   function wahl(j) {
-    var k = j.kandidaten || [], w = j.wahl || {}, zu = !!j.wahl_zu;
+    var k = kandidaten = j.kandidaten || [], w = j.wahl || {}, zu = !!j.wahl_zu;
+    // Gewählt, gilt aber nicht mehr: Spieler steht nicht mehr so in der Aufstellung oder gehört zur eigenen Mannschaft
+    var weg = (w.verfallen || []).map(function (a) { return a === 'torwart' ? 'den besten Torwart' : 'den besten Spieler'; }).join(' und ');
     function fuelle(sel, nurTw, gewaehlt) {
       var gruppen = {}, h = '<option value="">– bitte wählen –</option>';
       k.forEach(function (p) { if (!nurTw || p.keeper) (gruppen[p.teamname] = gruppen[p.teamname] || []).push(p); });
@@ -89,9 +93,10 @@
     fuelle($('[data-tw-spieler]'), false, w.spieler);
     fuelle($('[data-tw-torwart]'), true, w.torwart);
     $('[data-tw-speichern]').disabled = zu;
-    if (zu) $('[data-tw-info]').textContent = 'Die Wahl ist seit dem Anpfiff des Finales geschlossen.' + (w.spieler || w.torwart ? ' Eure Stimme ist gezählt.' : '');
-    else if (!k.length) $('[data-tw-info]').textContent = 'Die Wahl ist möglich, sobald Mannschaften ihre Aufstellung eingetragen haben.';
-    else if (w.zeit) melde2('Eure Wahl ist gespeichert (' + new Date(w.zeit * 1000).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) + ' Uhr). Ihr könnt sie bis zum Finale ändern.', true);
+    if (zu) $('[data-tw-info]').textContent = 'Die Wahl ist seit dem Anpfiff des Finales geschlossen.' + (weg ? ' Eure Stimme für ' + weg + ' zählt nicht, weil der gewählte Spieler nicht mehr so in der Aufstellung steht oder zu eurer Mannschaft gehört.' : w.spieler || w.torwart ? ' Eure Stimme ist gezählt.' : '');
+    else if (!k.length) $('[data-tw-info]').textContent = 'Die Wahl ist möglich, sobald andere Mannschaften ihre Aufstellung eingetragen haben.';
+    if (weg && !zu) melde2('Eure Stimme für ' + weg + ' zählt nicht mehr: Der gewählte Spieler steht nicht mehr so in der Aufstellung oder gehört zu eurer Mannschaft. Bitte neu wählen.');
+    else if (k.length && w.zeit && !zu) melde2('Eure Wahl ist gespeichert (' + new Date(w.zeit * 1000).toLocaleString('de-DE', { dateStyle: 'medium', timeStyle: 'short' }) + ' Uhr). Ihr könnt sie bis zum Finale ändern.', true);
     $('[data-tw-karte]').hidden = false;
   }
   function melde2(text, ok) { var m = $('[data-tw-meldung]'); m.textContent = text; m.className = 'ta-meldung ' + (ok ? 'ok' : 'fehler'); }
@@ -99,7 +104,7 @@
     var sp = $('[data-tw-spieler]').value, tw = $('[data-tw-torwart]').value, knopf = this;
     if (!sp && !tw) { melde2('Bitte einen Spieler und einen Torwart auswählen.'); return; }
     knopf.disabled = true;
-    anfrage({ aktion: 'waehlen', spieler: sp, torwart: tw }).then(function () {
+    anfrage({ aktion: 'waehlen', spieler: sp, torwart: tw, spieler_name: kandidatName(sp), torwart_name: kandidatName(tw) }).then(function () {
       melde2('Danke! Eure Wahl ist gespeichert. Ihr könnt sie bis zum Anpfiff des Finales ändern.', true);
     }).catch(function (e) { melde2(e.message); }).then(function () { knopf.disabled = false; });
   };

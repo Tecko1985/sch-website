@@ -20,6 +20,8 @@
 //   jederzeit bis zum Anpfiff des Finales (Spiel 15). Wählbar sind nur Spieler aus den gespeicherten Aufstellungen,
 //   beim Torwart nur als Torhüter gekennzeichnete. Die Namen sehen nur Teamlink-Inhaber (nicht öffentlich);
 //   die Steuerung holt Stimmen und Zählung mit "abholen" ab.
+//   Seit 22.12.2026: Gewählt werden nur Spieler ANDERER Mannschaften. Zur Stimme wird der Name gemerkt; sie gilt für diesen
+//   Spieler, auch wenn er eine andere Nummer bekommt, und nie für einen anderen, der seine Nummer übernimmt.
 // Testseite (20.12.2026): seiten/leitec-aufstellung-test.html speichert über "test_laden"/"test_speichern"/"test_waehlen"
 //   OHNE Teamlink in eigene Dateien (aufstellungen-test.json, wahl-test.json). Diese Daten landen NIE in den echten
 //   Aufstellungen; "abholen" liefert sie getrennt als "test_aufstellungen"/"test_wahl", die Steuerung nutzt sie nur im Testlauf.
@@ -138,13 +140,82 @@ function wahl_zu($stand) {
   return !empty($f['started']) || !empty($f['done']);
 }
 
-// Stimmen zählen; Stimmen für Spieler, die in keiner Aufstellung mehr stehen, zählen nicht
+function gleicher_name($a, $b) { return $a === $b || (kurz($a) !== '' && kurz($a) === kurz($b)); }
+
+// Für wen gilt eine gespeicherte Stimme jetzt? Schlüssel "Team:Nummer" oder '' (gilt nicht). $waehler: Nummer der wählenden Mannschaft
+function wahl_schluessel($w, $art, $kand, $waehler) {
+  $k = (string)($w[$art] ?? '');
+  if ($k === '') return '';
+  $team = substr($k, 0, (int)strpos($k, ':'));
+  if ($team === (string)$waehler) return '';
+  $name = $w[$art . '_name'] ?? null;
+  if ($name === null) {
+    $treffer = isset($kand[$k]) ? $k : '';  // Stimme von vor dem 22.12.2026, noch ohne Namen
+  } elseif (isset($kand[$k]) && gleicher_name($kand[$k]['name'], $name)) {
+    $treffer = $k;
+  } else {
+    $treffer = ''; $anzahl = 0;  // neue Rückennummer? Nur bei eindeutigem Namen in derselben Mannschaft
+    foreach ($kand as $p) {
+      if ($p['team'] === $team && gleicher_name($p['name'], $name)) { $treffer = $p['key']; $anzahl++; }
+    }
+    if ($anzahl !== 1) $treffer = '';
+  }
+  if ($treffer !== '' && $art === 'torwart' && !$kand[$treffer]['keeper']) return '';
+  return $treffer;
+}
+
+// Stimmen, wie sie jetzt gelten (Format wie gespeichert, ohne Namen)
+function wahl_gueltig($wahl, $kand) {
+  $aus = array();
+  foreach ($wahl as $id => $w) {
+    $aus[$id] = array('spieler' => wahl_schluessel($w, 'spieler', $kand, $id), 'torwart' => wahl_schluessel($w, 'torwart', $kand, $id),
+      'zeit' => $w['zeit'] ?? null);
+  }
+  return $aus;
+}
+
+// Eigene Stimme für die Seite; "verfallen" nennt, was gewählt war und nicht mehr gilt
+function wahl_eigene($w, $id, $kand) {
+  $aus = wahl_gueltig(array($id => $w), $kand)[$id];
+  $aus['verfallen'] = array();
+  foreach (array('spieler', 'torwart') as $art) {
+    if ((string)($w[$art] ?? '') !== '' && $aus[$art] === '') $aus['verfallen'][] = $art;
+  }
+  return $aus;
+}
+
+function ohne_team($kand, $id) {
+  $aus = array();
+  foreach ($kand as $k => $p) { if ($p['team'] !== (string)$id) $aus[$k] = $p; }
+  return $aus;
+}
+
+// Vor dem Ändern einer Aufstellung: alten Stimmen für diese Mannschaft den bisherigen Namen mitgeben
+function wahl_namen_merken($datei, $kand, $id) {
+  $fehlt = function ($w, $art) use ($kand, $id) {
+    $k = (string)($w[$art] ?? '');
+    return !isset($w[$art . '_name']) && isset($kand[$k]) && $kand[$k]['team'] === (string)$id;
+  };
+  $noetig = false;
+  foreach (lies($datei) as $w) { if ($fehlt($w, 'spieler') || $fehlt($w, 'torwart')) $noetig = true; }
+  if (!$noetig) return;
+  aendern($datei, function (&$wahl) use ($fehlt, $kand) {
+    foreach ($wahl as $wid => $w) {
+      foreach (array('spieler', 'torwart') as $art) {
+        if ($fehlt($w, $art)) $wahl[$wid][$art . '_name'] = $kand[(string)$w[$art]]['name'];
+      }
+    }
+    return true;
+  });
+}
+
+// Stimmen zählen; nicht mehr gültige Stimmen (wahl_schluessel) zählen nicht
 function wahl_zaehlung($wahl, $kand) {
   $z = array('spieler' => array(), 'torwart' => array());
-  foreach ($wahl as $w) {
+  foreach (wahl_gueltig($wahl, $kand) as $w) {
     foreach (array('spieler', 'torwart') as $art) {
-      $k = (string)($w[$art] ?? '');
-      if ($k === '' || !isset($kand[$k]) || ($art === 'torwart' && !$kand[$k]['keeper'])) continue;
+      $k = $w[$art];
+      if ($k === '') continue;
       if (!isset($z[$art][$k])) $z[$art][$k] = array_merge($kand[$k], array('stimmen' => 0));
       $z[$art][$k]['stimmen']++;
     }
@@ -175,10 +246,12 @@ if ($aktion === 'stand' || $aktion === 'abholen' || $aktion === 'leeren' || $akt
   if (!code_ok($d['code'] ?? '')) antwort(403, array('fehler' => 'Zugriff verweigert'));
   if ($aktion === 'abholen') {
     $tp = lies($TIPPS); $wahl = lies($WAHL); $aufst = lies($AUFST);
+    $ta = lies($AUFST_TEST); $tw = lies($WAHL_TEST); $st = lies($STAND);
+    $kand = kandidaten($aufst, $st); $kand_test = kandidaten($ta, $st);
     antwort(200, array('aufstellungen' => $aufst, 'tipps' => tipps_ohne_codes($tp['spieler'] ?? array()),
-      'wahl' => array('stimmen' => $wahl, 'zaehlung' => wahl_zaehlung($wahl, kandidaten($aufst, lies($STAND)))),
-      'test_aufstellungen' => $ta = lies($AUFST_TEST),
-      'test_wahl' => array('stimmen' => $tw = lies($WAHL_TEST), 'zaehlung' => wahl_zaehlung($tw, kandidaten($ta, lies($STAND))))));
+      'wahl' => array('stimmen' => wahl_gueltig($wahl, $kand), 'zaehlung' => wahl_zaehlung($wahl, $kand)),
+      'test_aufstellungen' => $ta,
+      'test_wahl' => array('stimmen' => wahl_gueltig($tw, $kand_test), 'zaehlung' => wahl_zaehlung($tw, $kand_test))));
   }
   if ($aktion === 'tipps_leeren') { loesche($TIPPS); antwort(200, array('ok' => true)); }
   if ($aktion === 'leeren') { loesche($AUFST); @unlink($TEAMS); @unlink($STAND); loesche($TIPPS); loesche($WAHL); @unlink($TEST); loesche($AUFST_TEST); loesche($WAHL_TEST); antwort(200, array('ok' => true)); }
@@ -224,19 +297,25 @@ if ($aktion === 'laden' || $aktion === 'speichern' || $aktion === 'waehlen') {
   $alle = lies($AUFST);
   if ($aktion === 'laden') {
     $eigen = $alle[$id]['players'] ?? array();
-    $wahl = lies($WAHL);
+    $wahl = lies($WAHL); $kand = kandidaten($alle, $stand);
     antwort(200, array('name' => $name, 'players' => $eigen, 'gesperrt' => $gesperrt, 'zeit' => $alle[$id]['zeit'] ?? null,
-      'kandidaten' => array_values(kandidaten($alle, $stand)), 'wahl' => $wahl[$id] ?? null, 'wahl_zu' => !$test && wahl_zu($stand)));
+      'kandidaten' => array_values(ohne_team($kand, $id)), 'wahl' => isset($wahl[$id]) ? wahl_eigene($wahl[$id], $id, $kand) : null, 'wahl_zu' => !$test && wahl_zu($stand)));
   }
   if ($aktion === 'waehlen') {
     if (!$test && wahl_zu($stand)) antwort(409, array('fehler' => 'Die Wahl ist seit dem Anpfiff des Finales geschlossen.'));
     $kand = kandidaten($alle, $stand);
     $sp = (string)($d['spieler'] ?? ''); $tw = (string)($d['torwart'] ?? '');
+    if (strpos($sp, $id . ':') === 0 || strpos($tw, $id . ':') === 0) antwort(400, array('fehler' => 'Eigene Spieler könnt ihr nicht wählen. Bitte Spieler anderer Mannschaften wählen.'));
     if ($sp !== '' && !isset($kand[$sp])) antwort(400, array('fehler' => 'Diesen Spieler gibt es in keiner Aufstellung (mehr). Bitte die Seite neu laden.'));
     if ($tw !== '' && (!isset($kand[$tw]) || !$kand[$tw]['keeper'])) antwort(400, array('fehler' => 'Bitte einen als Torhüter eingetragenen Spieler wählen.'));
-    aendern($WAHL, function (&$w) use ($id, $sp, $tw) {
+    $spn = $sp === '' ? '' : $kand[$sp]['name']; $twn = $tw === '' ? '' : $kand[$tw]['name'];
+    // Die Seite schickt den angezeigten Namen mit: hat die Nummer inzwischen ein anderer, zählt die Stimme nicht still für ihn
+    if (($sp !== '' && isset($d['spieler_name']) && !gleicher_name($spn, (string)$d['spieler_name']))
+      || ($tw !== '' && isset($d['torwart_name']) && !gleicher_name($twn, (string)$d['torwart_name'])))
+      antwort(409, array('fehler' => 'Eine Aufstellung wurde inzwischen geändert. Bitte die Seite neu laden und noch einmal wählen.'));
+    aendern($WAHL, function (&$w) use ($id, $sp, $tw, $spn, $twn) {
       if ($sp === '' && $tw === '') unset($w[$id]);
-      else $w[$id] = array('spieler' => $sp, 'torwart' => $tw, 'zeit' => time());
+      else $w[$id] = array('spieler' => $sp, 'torwart' => $tw, 'spieler_name' => $spn, 'torwart_name' => $twn, 'zeit' => time());
       return true;
     });
     antwort(200, array('ok' => true));
@@ -256,6 +335,7 @@ if ($aktion === 'laden' || $aktion === 'speichern' || $aktion === 'waehlen') {
     $sauber[] = array('number' => $nr, 'name' => $n, 'keeper' => !empty($p['keeper']));
   }
   usort($sauber, function ($a, $b) { return ($a['keeper'] === $b['keeper']) ? $a['number'] - $b['number'] : ($a['keeper'] ? -1 : 1); });
+  wahl_namen_merken($WAHL, kandidaten($alle, $stand), $id);
   aendern($AUFST, function (&$a) use ($id, $sauber) { $a[$id] = array('players' => $sauber, 'zeit' => time()); return true; });
   antwort(200, array('ok' => true, 'players' => $sauber));
 }
