@@ -651,6 +651,24 @@ def schreibe_wandern(ziel, beitraege):
     return len(liste)
 
 
+def halte_zurueck(ziel):
+    """Rohdaten (inhalte/beitraege/*.json) geplanter Beiträge und Entwürfe nicht mit ausliefern (HL-1, 22.12.2026):
+    sonst wäre der Text schon vor dem Termin unter /inhalte/beitraege/… abrufbar. Nur im Zielordner, nie in einem
+    Git-Repo; Zeitplan (geplant.py, zeitplan.py) und Redaktion lesen das Repo. Der Bau zum Termin liefert sie mit."""
+    if os.path.exists(os.path.join(ziel, ".git")):
+        return 0
+    n = 0
+    for pfad in glob.glob(os.path.join(ziel, "inhalte", "beitraege", "*.json")):
+        try:
+            d = json.load(open(pfad, encoding="utf-8"))
+        except ValueError:
+            continue
+        if d.get("entwurf") or str(d.get("geplant") or "") > jetzt_berlin():
+            os.remove(pfad)
+            n += 1
+    return n
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit("Aufruf: python3 werkzeuge/beitraege.py ZIELORDNER")
@@ -735,6 +753,10 @@ def main():
                 schheimat.main(ziel)
             except Exception as fehler:  # das Zeichen ist Zugabe – der Bau der Seite darf daran nicht scheitern
                 print(f"SCHeimat: abgebrochen ({fehler}) – Seite ohne neue Zeichen gebaut.")
+    # Zuletzt, weil im Umzugs-Bau REPO und Ziel derselbe Ordner sind und oben alles gelesen sein muss
+    n = halte_zurueck(ziel)
+    if n:
+        print(f"{n} geplante Beiträge/Entwürfe: Rohdaten nicht ausgeliefert.")
 
 
 if __name__ == "__main__":
