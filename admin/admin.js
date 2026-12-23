@@ -178,6 +178,7 @@
       return;
     }
     if (h === 'statistik') { zeige('statistik'); ladeStatistik(); return; }
+    if (h === 'weihnachten') { zeige('weihnachten'); wvLaden(); return; }
     zeige('liste');
     ladeListe();
   }
@@ -1831,5 +1832,140 @@
   }
   $$('[data-sttage]').forEach(function (k) {
     k.addEventListener('click', function () { stTage = Number(k.dataset.sttage); zeichneStatistik(); });
+  });
+
+  // ---------------------------------------------------------------- Weihnachtsvideo (23.12.2026)
+  // Das Repository ist öffentlich, das Video soll aber nur sehen, wer den QR-Code hat. Darum wird es hier im
+  // Browser mit dem öffentlichen Schlüssel WV_PUB verschlüsselt; der private steckt nur im QR-Code (hinter dem #).
+  // Ablage: assets/weihnachten/video-….bin, video.json nennt die aktuelle Datei für seiten/weihnachten.html.
+  var WV_PUB = { kty: 'EC', crv: 'P-256', x: '4QEyd5fyynv1UQsj_o9iNx-GoOcgd2zyxeeFfksu1Oo', y: 'p1Fdwva0xulu7Yk8Mtr07oTn8uyfjVuw_ZxCxEbqsiw' };
+  var WV_ORDNER = 'assets/weihnachten/', WV_MAX = 35 * 1024 * 1024;
+  var wvStand = {}, wvNeu = null, wvWahl = 0, wvLaeuft = false;
+  function wvMeldung(text, art) { var m = $('[data-wvmeldung]'); m.className = 'meldung' + (art ? ' ' + art : ''); m.textContent = text; }
+  function wvHole(ref) {
+    return api('/contents/' + WV_ORDNER + 'video.json?ref=' + ref).then(function (j) { return JSON.parse(base64ZuText(j.content)) || {}; },
+      function (e) { if (e.status === 404) return {}; throw e; });
+  }
+  function wvZeige() {
+    $('[data-wvstand]').textContent = wvStand.video ? 'Auf der Weihnachtsseite ist ein Video eingetragen.' : 'Auf der Weihnachtsseite ist noch kein Video.';
+    $('[data-wvweg]').hidden = !wvStand.video;
+  }
+  function wvLaden() {
+    wvHole(ZWEIG).then(function (j) { wvStand = j; wvZeige(); })
+      .catch(function (e) { $('[data-wvstand]').textContent = 'Stand nicht abrufbar: ' + e.message; });
+  }
+  function wvBase64(blob) {
+    return new Promise(function (ja, nein) {
+      var r = new FileReader();
+      r.onload = function () { ja(String(r.result).split(',')[1]); };
+      r.onerror = function () { nein(new Error('Datei nicht lesbar')); };
+      r.readAsDataURL(blob);
+    });
+  }
+  // Aufbau: Einmal-Schlüssel (65 Byte), IV (12 Byte), AES-GCM über Länge des Standbilds + Standbild + Video
+  function wvVerschluessle(n) {
+    var c = crypto.subtle, kurve = { name: 'ECDH', namedCurve: 'P-256' }, leer = new Uint8Array(0);
+    var iv = crypto.getRandomValues(new Uint8Array(12)), laenge = new DataView(new ArrayBuffer(4)), einmal;
+    laenge.setUint32(0, n.bild ? n.bild.size : 0);
+    return Promise.all([c.generateKey(kurve, false, ['deriveBits']), c.importKey('jwk', WV_PUB, kurve, false, [])]).then(function (k) {
+      return Promise.all([c.exportKey('raw', k[0].publicKey), c.deriveBits({ name: 'ECDH', public: k[1] }, k[0].privateKey, 256)]);
+    }).then(function (r) {
+      einmal = r[0];
+      return c.importKey('raw', r[1], 'HKDF', false, ['deriveKey']);
+    }).then(function (k) {
+      return c.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: leer, info: leer }, k, { name: 'AES-GCM', length: 256 }, false, ['encrypt']);
+    }).then(function (k) {
+      return new Blob([laenge.buffer, n.bild || leer, n.datei]).arrayBuffer().then(function (klar) { return c.encrypt({ name: 'AES-GCM', iv: iv }, k, klar); });
+    }).then(function (geheim) { return new Blob([einmal, iv, geheim]); });
+  }
+  // iPhone-Videos im Format HEVC laufen in vielen Browsern nicht
+  function wvHevc(datei) {
+    return datei.arrayBuffer().then(function (puffer) {
+      var b = new Uint8Array(puffer);
+      for (var i = b.indexOf(0x68); i >= 0 && i < b.length - 3; i = b.indexOf(0x68, i + 1)) {
+        if ((b[i + 1] === 0x76 && b[i + 2] === 0x63 && b[i + 3] === 0x31) || (b[i + 1] === 0x65 && b[i + 2] === 0x76 && b[i + 3] === 0x31)) return true;
+      }
+      return false;
+    });
+  }
+  function wvStandbild(v) {
+    return new Promise(function (ja) {
+      var fertig = false;
+      function ende(b) { if (!fertig) { fertig = true; ja(b); } }
+      setTimeout(function () { ende(null); }, 6000);
+      v.addEventListener('seeked', function () {
+        try {
+          var f = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight)), c = document.createElement('canvas');
+          c.width = Math.round(v.videoWidth * f); c.height = Math.round(v.videoHeight * f);
+          c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+          c.toBlob(ende, 'image/jpeg', 0.82);
+        } catch (e) { ende(null); }
+      }, { once: true });
+      v.currentTime = Math.min(1, (v.duration || 0) / 2);
+    });
+  }
+  $('[data-wvdatei]').addEventListener('change', function () {
+    var datei = this.files[0], v = $('[data-wvvorschau]'), nr = ++wvWahl;
+    this.value = '';
+    if (!datei || wvLaeuft) return;
+    wvNeu = null; v.hidden = true; $('[data-wvspeichern]').disabled = true;
+    if (datei.size > WV_MAX) { wvMeldung('Das Video hat ' + Math.round(datei.size / 1048576) + ' MB, erlaubt sind 35 MB. Bitte vorher verkleinern.', 'fehler'); return; }
+    wvMeldung('Video wird geprüft …');
+    wvHevc(datei).then(function (hevc) {
+      if (hevc) throw new Error('Das Video ist im iPhone-Format HEVC und läuft nicht in jedem Browser. Bitte als MP4 (H.264) speichern.');
+      return new Promise(function (ja, nein) {
+        if (v.src) URL.revokeObjectURL(v.src);
+        v.onloadeddata = ja;
+        v.onerror = function () { nein(new Error('Das Video lässt sich im Browser nicht abspielen. Bitte als MP4 (H.264) speichern.')); };
+        v.preload = 'auto';
+        v.src = URL.createObjectURL(datei);
+        v.load();
+      });
+    }).then(function () {
+      if (!v.videoWidth) throw new Error('In der Datei ist kein Bild, das der Browser zeigen kann.');
+      return wvStandbild(v);
+    }).then(function (bild) {
+      if (nr !== wvWahl) return;
+      wvNeu = { datei: datei, bild: bild, breite: v.videoWidth, hoehe: v.videoHeight };
+      v.hidden = false;
+      $('[data-wvspeichern]').disabled = false;
+      wvMeldung('Bereit: ' + datei.name + ' (' + (datei.size / 1048576).toFixed(1).replace('.', ',') + ' MB)');
+    }).catch(function (e) { if (nr === wvWahl) wvMeldung(e.message, 'fehler'); });
+  });
+  function wvSpeichere(neu, dateien, nachricht, fertig) {
+    wvLaeuft = true;
+    $('[data-wvspeichern]').disabled = $('[data-wvweg]').disabled = $('[data-wvdatei]').disabled = true;
+    return commit(function (basis) {
+      return wvHole(basis).then(function (alt) {
+        var weg = [alt.video].filter(function (p) { return /^assets\/weihnachten\/[a-z0-9-]+\.bin$/.test(p || ''); });
+        return Promise.all(weg.map(function (p) { return shaIm(p, basis).then(function (sha) { return sha && { pfad: p, inhalt: null }; }); }));
+      }).then(function (weg) {
+        return dateien.concat(weg.filter(Boolean), [{ pfad: WV_ORDNER + 'video.json', inhalt: textZuBase64(JSON.stringify(neu) + '\n') }]);
+      });
+    }, nachricht).then(function () {
+      wvStand = neu; wvNeu = null; wvZeige();
+      wvMeldung(fertig, 'ok');
+    }).catch(function (e) {
+      wvMeldung('Nicht gespeichert: ' + e.message, 'fehler');
+    }).then(function () {
+      wvLaeuft = false;
+      $('[data-wvweg]').disabled = $('[data-wvdatei]').disabled = false;
+      $('[data-wvspeichern]').disabled = !wvNeu;
+    });
+  }
+  $('[data-wvspeichern]').addEventListener('click', function () {
+    if (!wvNeu || wvLaeuft) return;
+    var n = wvNeu, name = WV_ORDNER + 'video-' + Date.now().toString(36);
+    $('[data-wvspeichern]').disabled = true;
+    wvMeldung('Wird hochgeladen … Bitte das Fenster offen lassen.');
+    wvVerschluessle(n).then(wvBase64).then(function (inhalt) {
+      return wvSpeichere({ video: name + '.bin', breite: n.breite, hoehe: n.hoehe }, [{ pfad: name + '.bin', inhalt: inhalt }],
+        'Weihnachtsvideo hochgeladen (Redaktion)', 'Hochgeladen. In etwa 5 Minuten ist das Video über den QR-Code zu sehen.');
+    }).catch(function (e) { wvMeldung(e.message, 'fehler'); $('[data-wvspeichern]').disabled = false; });
+  });
+  $('[data-wvweg]').addEventListener('click', function () {
+    if (wvLaeuft || !confirm('Video wirklich von der Weihnachtsseite nehmen?')) return;
+    wvMeldung('Wird entfernt …');
+    wvSpeichere({ video: null }, [], 'Weihnachtsvideo entfernt (Redaktion)', 'Entfernt. In etwa 5 Minuten ist es von der Seite weg.');
   });
 })();

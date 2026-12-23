@@ -15,6 +15,7 @@
   <nav class="kopf-nav" data-nur-angemeldet hidden>
     <a href="#liste" data-ziel="liste">Beiträge</a>
     <a class="kopf-neu" href="#neu" data-ziel="neu">Neuer Beitrag</a>
+    <a href="#weihnachten" data-ziel="weihnachten">Weihnachtsvideo</a>
     <a href="#statistik" data-ziel="statistik">Statistik</a>
     <a href="../index.html" target="_blank" rel="noopener">Seite ansehen</a>
     <button type="button" class="kopf-ab" data-abmelden>Abmelden</button>
@@ -46,6 +47,20 @@
       </ol>
       <p>Der Schlüssel bleibt in deinem Browser und geht nur an GitHub. Auf fremden Geräten „angemeldet bleiben“ nicht anhaken.</p>
     </details>
+  </section>
+
+  <!-- Weihnachtsvideo (seiten/weihnachten.html) -->
+  <section class="ansicht" data-ansicht="weihnachten" hidden>
+    <div class="ansicht-kopf">
+      <h1>Weihnachtsvideo</h1>
+    </div>
+    <p class="hinweis" data-wvstand>Lädt …</p>
+    <p>MP4-Video bis 35 MB. Ein neues Video ersetzt das alte. Das Video wird verschlüsselt, sehen kann es nur, wer den QR-Code hat.</p>
+    <label class="hochladen" style="display:inline-flex">Video wählen<input type="file" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v" data-wvdatei></label>
+    <video data-wvvorschau controls playsinline hidden style="display:block;max-width:100%;max-height:50vh;margin:18px 0;border-radius:10px;background:#121f39"></video>
+    <p class="meldung" role="status" data-wvmeldung style="margin:18px 0"></p>
+    <button type="button" class="knopf" data-wvspeichern disabled>Hochladen und veröffentlichen</button>
+    <button type="button" class="klein-knopf" data-wvweg hidden>Video von der Seite nehmen</button>
   </section>
 
   <!-- Statistik -->
@@ -281,6 +296,6 @@
   </form>
 </dialog>
 
-<script src="admin.js?v=20261219a"></script>
+<script src="admin.js?v=20261223w"></script>
 </body>
 </html>
