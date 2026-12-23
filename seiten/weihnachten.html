@@ -17,6 +17,10 @@ body{margin:0;background:#08142c}
 .wn-video{display:inline-block;max-width:100%;padding:6px;border-radius:14px;background:linear-gradient(135deg,#f6dc98,#b98a35 45%,#f6dc98);box-shadow:0 20px 60px #0009;vertical-align:top}
 .wn-video video{display:block;max-width:100%;max-height:78vh;border-radius:9px;background:#08142c}
 .wn-warten{display:flex;align-items:center;justify-content:center;width:min(880px,calc(100vw - 52px));aspect-ratio:16/9;padding:24px;border-radius:9px;background:#0b1a38;font-size:clamp(18px,2.6vw,26px);font-weight:700;line-height:1.35}
+.wn{--wald:clamp(150px,20vw,290px)}
+.wn-bild{position:relative;z-index:1;display:block;width:min(80vw,400px);height:auto;margin:34px auto calc(0px - clamp(190px,22vw,300px));filter:drop-shadow(0 0 26px #ffe2a055)}
+.wn-vorn{position:absolute;left:0;bottom:-1px;z-index:1;width:100%;height:var(--wald)}
+@media(min-width:900px){.wn-mitbild .wn-inhalt{max-width:none;margin:0;padding-right:clamp(330px,36vw,560px);padding-left:2vw}.wn-mitbild .wn-warten{width:100%}.wn-mitbild .wn-video:has(.wn-warten:not([hidden])){width:100%;max-width:880px}.wn-bild{position:absolute;right:3vw;bottom:0;width:clamp(310px,33vw,500px);margin:0}.wn-mitbild{min-height:max(100vh,calc(clamp(310px,33vw,500px)*1.545 + 90px))}}
 .wn [hidden]{display:none}
 @keyframes wn-licht{from{opacity:.45}to{opacity:1}}
 @keyframes wn-fall{to{transform:translate(var(--w),1500px)}}
@@ -31,7 +35,9 @@ body{margin:0;background:#08142c}
 <p class="wn-gruss">Schöne Feiertage und einen guten Rutsch ins neue Jahr!</p>
 <div class="wn-video"><div class="wn-warten" data-wn-warten role="status"></div><video data-wn-video controls playsinline preload="metadata" aria-label="Weihnachtsvideo" hidden></video></div>
 </div>
+<img class="wn-bild" data-wn-bild alt="" hidden>
 <svg class="wn-wald" viewBox="0 0 1600 290" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><g transform="translate(20 171) scale(0.6163759055741304)" fill="#17305a"><path d="M0-150 34-92H17L52-44H28L68 8H-68L-28-44H-52L-17-92H-34Z"/><path d="M-8 8H8V28H-8Z"/></g><g transform="translate(108 177) scale(0.6139923607533525)" fill="#17305a"><path d="M0-150 34-92H17L52-44H28L68 8H-68L-28-44H-52L-17-92H-34Z"/><path d="M-8 8H8V28H-8Z"/></g><g transform="translate(196 180) scale(0.6892491701763457)" fill="#17305a"><path d="M0-150 34-92H17L52-44H28L68 8H-68L-28-44H-52L-17-92H-34Z"/><path d="M-8 8H8V28H-8Z"/></g><g transform="translate(284 187) scale(0.6926120063749768)" fill="#17305a"><path d="M0-150 34-92H17L52-44H28L68 8H-68L-28-44H-52L-17-92H-34Z"/><path d="M-8 8H8V28H-8Z"/></g><g transform="translate(372 174) scale(0.5585271331043523)" fill="#17305a"><path d="M0-150 34-92H17L52-44H28L68 8H-68L-28-44H-52L-17-92H-34Z"/><path d="M-8 8H8V28H-8Z"/></g><g transform="translate(460 186) scale(0.5241600151270521)" fill="#17305a"><path d="M0-150 34-92H17L52-44H28L68 8H-68L-28-44H-52L-17-92H-34Z"/><path d="M-8 8H8V28H-8Z"/></g><g transform="translate(548 173) scale(0.5693582587461374)" fill="#17305a"><path d="M0-150 34-92H17L52-44H28L68 8H-68L-28-44H-52L-17-92H-34Z"/><path d="M-8 8H8V28H-8Z"/></g><g transform="translate(636 173) scale(0.6657159247774517)" fill="#17305a"><path d="M0-150 34-92H17L52-44H28L68 8H-68L-28-44H-52L-17-92H-34Z"/><path d="M-8 8H8V28H-8Z"/></g><g transform="translate(724 180) scale(0.48793399502257795)" fill="#17305a"><path d="M0-150 34-92H17L52-44H28L68 8H-68L-28-44H-52L-17-92H-34Z"/><path d="M-8 8H8V28H-8Z"/></g><g transform="translate(812 185) scale(0.6368361249253501)" fill="#17305a"><path d="M0-150 34-92H17L52-44H28L68 8H-68L-28-44H-52L-17-92H-34Z"/><path d="M-8 8H8V28H-8Z"/></g><g transform="translate(900 186) scale(0.508030737041269)" fill="#17305a"><path d="M0-150 34-92H17L52-44H28L68 8H-68L-28-44H-52L-17-92H-34Z"/><path d="M-8 8H8V28H-8Z"/></g><g transform="translate(988 183) scale(0.47899289182484756)" fill="#17305a"><path d="M0-150 34-92H17L52-44H28L68 8H-68L-28-44H-52L-17-92H-34Z"/><path d="M-8 8H8V28H-8Z"/></g><g transform="translate(1076 170) scale(0.6304192345784831)" fill="#17305a"><path d="M0-150 34-92H17L52-44H28L68 8H-68L-28-44H-52L-17-92H-34Z"/><path d="M-8 8H8V28H-8Z"/></g><g transform="translate(1164 171) scale(0.5398337936476604)" fill="#17305a"><path d="M0-150 34-92H17L52-44H28L68 8H-68L-28-44H-52L-17-92H-34Z"/><path d="M-8 8H8V28H-8Z"/></g><g transform="translate(1252 185) scale(0.6489981968188132)" fill="#17305a"><path d="M0-150 34-92H17L52-44H28L68 8H-68L-28-44H-52L-17-92H-34Z"/><path d="M-8 8H8V28H-8Z"/></g><g transform="translate(1340 171) scale(0.5809870686426596)" fill="#17305a"><path d="M0-150 34-92H17L52-44H28L68 8H-68L-28-44H-52L-17-92H-34Z"/><path d="M-8 8H8V28H-8Z"/></g><g transform="translate(1428 178) scale(0.6785387658082437)" fill="#17305a"><path d="M0-150 34-92H17L52-44H28L68 8H-68L-28-44H-52L-17-92H-34Z"/><path d="M-8 8H8V28H-8Z"/></g><g transform="translate(1516 172) scale(0.552721081176988)" fill="#17305a"><path d="M0-150 34-92H17L52-44H28L68 8H-68L-28-44H-52L-17-92H-34Z"/><path d="M-8 8H8V28H-8Z"/></g><path fill="#c9d8ee" d="M0 190Q260 130 560 185T1120 180T1600 165V290H0Z"/><path fill="#fff" d="M0 245Q300 195 700 240T1600 225V290H0Z"/><g transform="translate(60 255) scale(1.1)" fill="#0d1d3a"><path d="M0-150 34-92H17L52-44H28L68 8H-68L-28-44H-52L-17-92H-34Z"/><path d="M-8 8H8V28H-8Z"/></g><g transform="translate(165 255) scale(0.8)" fill="#0d1d3a"><path d="M0-150 34-92H17L52-44H28L68 8H-68L-28-44H-52L-17-92H-34Z"/><path d="M-8 8H8V28H-8Z"/></g><g transform="translate(1440 255) scale(0.85)" fill="#0d1d3a"><path d="M0-150 34-92H17L52-44H28L68 8H-68L-28-44H-52L-17-92H-34Z"/><path d="M-8 8H8V28H-8Z"/></g><g transform="translate(1545 255) scale(1.15)" fill="#0d1d3a"><path d="M0-150 34-92H17L52-44H28L68 8H-68L-28-44H-52L-17-92H-34Z"/><path d="M-8 8H8V28H-8Z"/></g><path fill="#fff" d="M0 272Q400 256 800 274T1600 268V290H0Z"/></svg>
+<svg class="wn-vorn" viewBox="0 0 1600 290" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path fill="#fff" d="M0 236Q400 200 800 214T1600 206V290H0Z"/></svg>
 </main>
 <script>
 // Nur mit dem Link aus dem QR-Code: Hinter dem # steht der private Schlüssel, er geht nie an den Server.
@@ -41,7 +47,7 @@ body{margin:0;background:#08142c}
   var $ = function (s) { return document.querySelector(s); }, text = $('[data-wn-warten]');
   var schluessel = location.hash.slice(1), leer = new Uint8Array(0);
   window.addEventListener('hashchange', function () { location.reload(); });
-  function lade(url) {
+  function lade(url, still) {
     return fetch(url).then(function (r) {
       if (!r.ok) throw new Error('nicht da');
       var ganz = Number(r.headers.get('content-length')) || 0, da = 0, teile = [];
@@ -50,7 +56,7 @@ body{margin:0;background:#08142c}
       return leser.read().then(function weiter(e) {
         if (e.done) return new Blob(teile).arrayBuffer();
         teile.push(e.value); da += e.value.length;
-        if (ganz) text.textContent = 'Das Video wird geladen … ' + Math.min(100, Math.round(100 * da / ganz)) + ' %';
+        if (ganz && !still) text.textContent = 'Das Video wird geladen … ' + Math.min(100, Math.round(100 * da / ganz)) + ' %';
         return leser.read().then(weiter);
       });
     });
@@ -74,6 +80,11 @@ body{margin:0;background:#08142c}
   pruefe().then(function (ok) {
     if (!ok) { text.textContent = 'Diese Seite öffnet sich nur über den QR-Code.'; return; }
     text.textContent = 'Hier ist bald ein Weihnachtsvideo zu sehen.';
+    lade('../assets/weihnachten/bild.bin?v=1', true).then(entschluessle).then(function (klar) {
+      var b = $('[data-wn-bild]');
+      b.onload = function () { b.hidden = false; $('.wn').classList.add('wn-mitbild'); };
+      b.src = URL.createObjectURL(new Blob([klar], { type: 'image/webp' }));
+    }).catch(function () {});   // ohne Bild bleibt die Seite, wie sie ist
     return fetch('../assets/weihnachten/video.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) {
       if (!/^assets\/weihnachten\/[a-z0-9-]+\.bin$/.test(j.video || '')) return;
       text.textContent = 'Das Video wird geladen …';
