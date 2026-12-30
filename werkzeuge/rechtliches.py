@@ -16,7 +16,7 @@ import re
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 VORLAGE = "seiten/datenschutz.html"
-STAND = "22.12.2026"
+STAND = "30.12.2026"
 
 IMPRESSUM = """
 <h2>Angaben gemäß § 5 DDG</h2>
@@ -40,14 +40,14 @@ IMPRESSUM = """
 """
 
 DATENSCHUTZ = """
-<p class="fb-lead">Hier steht, welche Daten beim Besuch dieser Seite anfallen, wofür wir sie brauchen und welche Rechte ihr habt. Kurz gesagt: keine Cookies (einzige Ausnahme: das Tippspiel zum Leitec® Cup), nur eine eigene Besucherzählung ohne IP-Adressen, nichts von Werbenetzwerken.</p>
+<p class="fb-lead">Hier steht, welche Daten beim Besuch dieser Seite anfallen, wofür wir sie brauchen und welche Rechte ihr habt. Kurz gesagt: keine Cookies, nur eine eigene Besucherzählung ohne IP-Adressen, nichts von Werbenetzwerken.</p>
 <h2>1. Verantwortlich</h2>
 <p>1. SC 1911 Heiligenstadt e.V.<br>Leineberg 2, 37308 Heilbad Heiligenstadt<br>Telefon: +49 3606 612202<br>E-Mail: <a href="mailto:info@sc1911-heiligenstadt.de">info@sc1911-heiligenstadt.de</a></p>
 <p>Unseren Datenschutzbeauftragten erreicht ihr über dieselben Kontaktdaten.</p>
 <h2>2. Aufruf der Seite</h2>
 <p>Die Seite liegt auf einem Webserver der Hetzner Online GmbH, Industriestr. 25, 91710 Gunzenhausen, in Deutschland. Beim Aufruf schickt euer Browser technisch nötige Daten an den Server: IP-Adresse, Datum und Uhrzeit, die aufgerufene Seite, die Seite, von der ihr kommt, sowie Browser und Betriebssystem. Der Server speichert sie für begrenzte Zeit in Protokolldateien. Wir brauchen sie, um die Seite sicher und fehlerfrei auszuliefern und Angriffe zu erkennen (Art. 6 Abs. 1 lit. f DSGVO). Wir führen diese Daten nicht mit anderen zusammen. Hetzner arbeitet für uns als Auftragsverarbeiter nach Art. 28 DSGVO.</p>
 <h2>3. Keine Cookies, eigene Besucherzählung</h2>
-<p>Die Seite setzt keine Cookies. Einzige Ausnahme ist das Tippspiel zum Leitec® Cup (siehe unten). Schriften, Bilder und Skripte liegen auf unserem eigenen Webserver; beim Anschauen werden keine Inhalte von Google, Facebook oder anderen Anbietern nachgeladen. Ausnahmen stehen unten bei Newsletter, FuPa, Live-Ticker und Livestream.</p>
+<p>Die Seite setzt keine Cookies. Schriften, Bilder und Skripte liegen auf unserem eigenen Webserver; beim Anschauen werden keine Inhalte von Google, Facebook oder anderen Anbietern nachgeladen. Ausnahmen stehen unten bei Newsletter, FuPa, Live-Ticker und Livestream.</p>
 <p>Um zu sehen, welche Beiträge gelesen werden, zählen wir die Aufrufe mit einem eigenen Zähler auf unserem Webserver bei Hetzner. Beim Aufruf einer Seite schickt euer Browser dazu die Adresse der Seite, ob ihr von einer anderen Seite kommt, den Namen dieser Seite (zum Beispiel google.com, ohne genaue Adresse) und die Art des Geräts (Handy oder Computer) an den Server. Gespeichert werden davon nur Summen je Tag. Eure IP-Adresse, euer Browser oder eine Kennung werden dafür nicht gespeichert; es wird nichts in eurem Browser abgelegt, und die Zahlen lassen sich keiner Person zuordnen. Sie liegen nur bei uns und gehen an niemanden weiter. Rechtsgrundlage ist unser berechtigtes Interesse, unser Angebot an den Interessen unserer Mitglieder und Fans auszurichten (Art. 6 Abs. 1 lit. f DSGVO). Habt ihr im Browser „Do Not Track“ oder „Global Privacy Control“ eingeschaltet, zählen wir euch nicht.</p>
 <p>Auf der Startseite fragt die Seite beim Laden unseren Serverdienst bei Cloudflare (siehe Newsletter), ob gerade ein Hinweis aktiv ist, etwa zu einem Fußballcamp. Die Seite „Fußballcamp“ fragt dort ebenso nach, welche Camps gerade angeboten werden. Dabei wird eure IP-Adresse übertragen, gespeichert wird nichts. Klickt ihr einen Hinweis weg, merkt sich euer Browser das für 7 Tage im lokalen Speicher (kein Cookie, es wird nichts an uns geschickt).</p>
 <h2 id="newsletter">4. Newsletter</h2>
@@ -59,9 +59,7 @@ DATENSCHUTZ = """
 <p>Tabellen, Spielpläne und Statistiken von FuPa laden wir erst, wenn ihr auf „FuPa-Inhalte laden“ klickt. Vorher geht keine Anfrage an FuPa. Nach dem Klick überträgt euer Browser Daten wie die IP-Adresse an die FuPa GmbH. Mehr dazu in der <a href="https://www.fupa.net/about/privacy-policy">Datenschutzerklärung von FuPa</a>.</p>
 <h2>6. Live-Ticker</h2>
 <p>Beim Öffnen der Startseite, der Seite „Liveticker“ und der Seiten zu unseren eigenen Turnieren mit Live-Ergebnissen fragt euer Browser bei GitHub nach, ob gerade ein Spiel oder Turnier läuft oder ansteht. Ist das so, fragt er etwa einmal pro Minute nach dem aktuellen Spielstand, solange die Seite offen ist. Dabei gehen eure IP-Adresse und technische Daten wie Browser und Uhrzeit an GitHub (GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, USA, ein Unternehmen von Microsoft). Gespeichert wird bei uns nichts. Wir nutzen GitHub, damit der Ticker ohne eigenen Server laufend aktuell ist (Art. 6 Abs. 1 lit. f DSGVO). GitHub verarbeitet die Daten auch in den USA; GitHub ist nach dem EU-US Data Privacy Framework zertifiziert (Art. 45 DSGVO). Mehr dazu in der <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement">Datenschutzerklärung von GitHub</a>.</p>
-<h2>7. Leitec® Cup: Tippspiel und Aufstellungen</h2>
-<p>Macht ihr beim <a href="leitec-tippspiel.html">Tippspiel</a> mit, speichern wir auf unserem Webserver bei Hetzner euren Spitznamen, eure Tipps mit Zeitpunkt und einen Zugangscode. Das brauchen wir, damit ihr mitspielen könnt (Art. 6 Abs. 1 lit. b DSGVO). Spitzname, Punkte und Platz stehen öffentlich in der Rangliste auf der Seite und auf der LED-Wand in der Halle. Damit sich niemand massenhaft anmeldet, zählen wir die Anmeldungen je Anschluss und Tag; dafür speichern wir eine Prüfsumme der IP-Adresse, nicht die Adresse selbst und ohne Verbindung zu eurer Teilnahme (Art. 6 Abs. 1 lit. f DSGVO).</p>
-<p>Euer Browser merkt sich auf eurem Gerät die Teilnahme und einen Vermerk, dass ihr schon mitgemacht habt: im lokalen Speicher und in einem Cookie, das nach höchstens 90 Tagen abläuft. So müsst ihr euch nicht erneut anmelden, und je Handy ist nur eine Teilnahme möglich. Alle Tippspiel-Daten auf dem Server löschen wir spätestens vier Wochen nach dem Turnier.</p>
+<h2>7. Leitec® Cup: Aufstellungen und Wahl</h2>
 <p>Die Mannschaften des Turniers tragen ihre Aufstellung (Rückennummer, Name, Torhüter) über einen eigenen Link selbst ein. Die Namen liegen auf demselben Webserver und stehen nicht öffentlich auf der Website. Abrufen können sie die Turnierleitung und, über ihren eigenen Link, die teilnehmenden Mannschaften: Jede sieht ihre eigene Aufstellung und für die Wahl auch Namen und Rückennummern aus den Aufstellungen der anderen. In der Halle erscheinen die Namen auf der LED-Wand (Art. 6 Abs. 1 lit. f DSGVO).</p>
 <p>Über denselben Link wählt jede Mannschaft den besten Spieler und den besten Torwart des Turniers unter den Spielern der anderen Mannschaften. Dazu speichern wir auf dem Webserver, welche Mannschaft wen gewählt hat, mit Name, Rückennummer und Zeitpunkt. Wer die Stimme innerhalb der Mannschaft abgegeben hat, speichern wir nicht. Die Stimmen ruft die Turnierleitung ab und zählt sie aus; jede Mannschaft sieht über ihren Link nur ihre eigene Stimme (Art. 6 Abs. 1 lit. f DSGVO).</p>
 <h2>8. Livestream erst nach Klick</h2>
@@ -104,7 +102,7 @@ def main():
     baue(vorlage, "impressum.html", "Impressum", "Unser Verein", IMPRESSUM,
          "Impressum des 1. SC 1911 Heiligenstadt e.V.")
     baue(vorlage, "datenschutz-neu.html", "Datenschutzerklärung", "Unser Verein", DATENSCHUTZ.replace("__STAND__", STAND),
-         "Datenschutzerklärung des 1. SC 1911 Heiligenstadt e.V.: Cookie nur beim Tippspiel, eigene Besucherzählung ohne IP-Adressen.")
+         "Datenschutzerklärung des 1. SC 1911 Heiligenstadt e.V.: keine Cookies, eigene Besucherzählung ohne IP-Adressen.")
 
 
 if __name__ == "__main__":
