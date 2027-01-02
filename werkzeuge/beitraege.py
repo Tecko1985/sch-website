@@ -684,6 +684,11 @@ def main():
                              for b in berichte)
         else:
             zusatz = f'\n<p><strong><a href="{sb["seite"]}#spielbericht">Zum Spielbericht</a></strong></p>' if sb else ""
+        if d.get("rubrik") == "Vorbericht" and re.search(r"(?i)leitec\W*cup", d["titel"]) and not sb:
+            # Leitec Cup (Hallenturnier, kein Ligaspiel): ohne das feste Kopfbild der Mannschaft und ohne deren
+            # Sponsorenleiste, nur Überschrift und das Bild aus der Redaktion
+            baue_seite(ziel, d, vorlage, zusatz)
+            continue
         if d.get("rubrik") == "Vorbericht":
             # Vorbericht im Aufbau der Spielberichte (Kopfbild der Mannschaft, Tafel, Bild unter der Überschrift)
             seite = spielbericht.vorbericht_seite(d, sb_vorlage, ADRESSE, vorbericht_team(d, sb),
